@@ -40,9 +40,9 @@ The text renderer produces output like this:
 
 ## Requirements
 
-- C++20-compatible compiler
+- GCC 16 or newer, as the library uses C++26 with reflection
 - CMake 4.2+ (for the provided configuration)
-- Tested on Linux; expected to work on macOS and Windows as well
+- Tested on Linux only
 
 ## Installation
 
@@ -57,6 +57,7 @@ cd pretty_diagnostics
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+                    -DCMAKE_CXX_COMPILER=g++-16 \
                     -DBUILD_TESTING=OFF        \
                     -DBUILD_EXECUTABLE=OFF     \
                     -DMAKE_INSTALLABLE=ON      \

@@ -13,13 +13,22 @@ env:
   MAKE_INSTALLABLE: ON
   BUILD_EXECUTABLE: ON
   BUILD_TESTING: ON
+  CC: gcc-16
+  CXX: g++-16
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Install GCC 16
+        run: |
+          sudo add-apt-repository --yes ppa:ubuntu-toolchain-r/test
+          sudo apt-get update
+          sudo apt-get install --yes gcc-16 g++-16
+          "$CXX" --version
 
       - name: Setup cmake
         uses: jwlawson/actions-setup-cmake@v2

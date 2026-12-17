@@ -2,10 +2,17 @@
 cmake_minimum_required(VERSION 4.2)                     # Require CMake 4.2 or later
 project(pretty_diagnostics VERSION 1.0.0 LANGUAGES CXX) # Define project name, version, and language
 
-# Use C++23 and enforce it
-set(CMAKE_CXX_STANDARD 23)
+# Use C++26 and enforce it
+set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
+# Reflection is needed, and an older compiler would only fail with an unknown flag or confusing errors
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 16)
+    message(FATAL_ERROR
+            "GCC 16 or newer is required, but the compiler is ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}. "
+            "Configure with 'cmake --preset debug --fresh', or select it with -DCMAKE_CXX_COMPILER=g++-16.")
+endif()
 
 # Option to enable/disable testing:
 option(BUILD_TESTING "Enable testing" ON)
@@ -43,6 +50,10 @@ target_include_directories(
         PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> # For build tree
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)      # For install tree
+
+# Every project that uses the library needs C++26 as well, including the flag that enables reflection in its headers
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_26)
+target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:CXX>:-freflection>)
 
 # Define public headers
 set(PUBLIC_HEADERS
