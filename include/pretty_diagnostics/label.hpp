@@ -20,14 +20,21 @@ public:
     Label(std::string text, Span span);
 
     /**
-     * @brief Orders labels by their span to allow placement within a line/group
+     * @brief Orders labels by the start, then the end of their span and finally by their text
+     *
+     * Only labels that are equal in all of them are equivalent, so a set can contain several labels that
+     * start at the same location
      *
      * @param lhs Left-hand label
      * @param rhs Right-hand label
      *
-     * @return True if @p lhs's span starts before @p rhs's span
+     * @return True if @p lhs is ordered before @p rhs
      */
-    friend bool operator<(const Label& lhs, const Label& rhs) { return lhs._span < rhs._span; }
+    friend bool operator<(const Label& lhs, const Label& rhs) {
+        if (lhs._span.start() != rhs._span.start()) return lhs._span.start() < rhs._span.start();
+        if (lhs._span.end() != rhs._span.end()) return lhs._span.end() < rhs._span.end();
+        return lhs._text < rhs._text;
+    }
 
     /**
      * @brief Less-than-or-equal comparison derived from `>=`

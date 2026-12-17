@@ -16,6 +16,7 @@ class IReporterRenderer;
  * @brief Indicates the importance of a diagnostic
  */
 enum class Severity {
+    Bug,     ///< Problem in the program that creates the report, not in its input
     Error,   ///< Serious problem that usually prevents progress
     Warning, ///< Suspicious or suboptimal situation
     Info,    ///< Informational message
@@ -23,7 +24,7 @@ enum class Severity {
 };
 
 /**
- * @brief A set of labels that belong to the same 0-based line number
+ * @brief A set of labels that start on the same 0-based line number
  */
 class LineGroup {
 public:
@@ -219,14 +220,6 @@ public:
      * @param stream Output stream to write to
      */
     virtual void render(const FileGroup& file_group, std::ostream& stream) = 0;
-
-    /**
-     * @brief Renders a single line group
-     *
-     * @param line_group Line group to render
-     * @param stream Output stream to write to
-     */
-    virtual void render(const LineGroup& line_group, std::ostream& stream) = 0;
 };
 
 /**
@@ -263,6 +256,8 @@ public:
 
     /**
      * @brief Adds a label to the report
+     *
+     * Labels can overlap each other, continue over several lines or be empty to only mark a position
      *
      * @param text Label message
      * @param span Source span the label refers to
