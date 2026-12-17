@@ -1,86 +1,56 @@
 #include "pretty_diagnostics/renderer.hpp"
+#include "pretty_diagnostics/glyphs.hpp"
 #include "pretty_diagnostics/utils.hpp"
 
+#include <algorithm>
+#include <format>
+#include <functional>
+#include <limits>
 #include <ranges>
-#include <unordered_map>
+#include <set>
 #include <utility>
 #include <vector>
 
 using namespace pretty_diagnostics::color;
 using namespace pretty_diagnostics;
 
-// TODO: Make this variable more dynamic
-constexpr size_t MAX_TERMINAL_WIDTH = 80;
-constexpr long MIN_TEXT_WRAP = 10;
-constexpr long LINE_PADDING = 1;
+constexpr size_t MIN_TEXT_WRAP = 10;
+constexpr size_t LINE_PADDING = 1;
 
-GlyphSet Glyphs::Unicode() {
-    return {
-        .corner_top_left = "╭",
-        .corner_bottom_right = "╯",
-        .tee_right = "├",
-        .cap_left = "╴",
-        .cap_right = "╶─",
-        .line_vertical = "│",
-        .line_horizontal = "─",
-        .label_start = "╰",
-        .label_end = "┴",
-        .filler = "·",
-        .arrow_right = "▶",
-    };
+// Every lane is followed by a space, to separate it from the next one or the source code.
+constexpr size_t LANE_WIDTH = 2;
+
+// Width of "─▶ ", which is drawn between a label and its text. It can't be measured with `visual_width`, as that counts
+// two columns for each of the glyphs.
+constexpr size_t ARROW_WIDTH = 3;
+
+// A span that ends at the start of a line only includes the newline in front of it, but nothing of the line itself. 
+// Thusit visibly ends on the previous line.
+static Location visible_end(const Span& span) {
+    const auto end = span.end();
+    if (end.row() == span.start().row() || end.column() > 0) return end;
+
+    const auto row = end.row() - 1;
+    return span.source()->from_coords(row, visual_width(span.source()->line(row)));
 }
 
-GlyphSet Glyphs::Ascii() {
-    return {
-        .corner_top_left = "+",
-        .corner_bottom_right = "+",
-        .tee_right = "├",
-        .cap_left = "-",
-        .cap_right = "--",
-        .line_vertical = "|",
-        .line_horizontal = "~",
-        .label_start = "^",
-        .label_end = "^",
-        .filler = ".",
-        .arrow_right = ">",
-    };
-}
+std::set<size_t> LabelLayout::labeled_lines() const {
+    std::set<size_t> lines;
+    for (const auto& placed : labels) {
+        lines.insert(placed.first_line);
+        lines.insert(placed.last_line);
+    }
 
-ColorSet Colors::Default() {
-    return {
-        .error = { Code::FgRed },
-        .warning = { Code::FgYellow },
-        .info = { Code::FgBlue },
-        .unknown = { Code::FgWhite },
-    };
+    return lines;
 }
 
 TextRenderer::TextRenderer(const Report& report, Config config) : _config(std::move(config)) {
     _line_number_width = widest_line_number(report.file_groups(), LINE_PADDING) + 2;
-    _snippet_width = static_cast<int>(_line_number_width - 1);
     _whitespaces = std::string(_line_number_width, ' ');
 }
 
 void TextRenderer::render(const Severity& severity, std::ostream& stream) {
-    switch (severity) {
-        case Severity::Error: {
-            stream << style("error", _config.colors.error);
-            break;
-        }
-        case Severity::Warning: {
-            stream << style("warning", _config.colors.warning);
-            break;
-        }
-        case Severity::Info: {
-            stream << style("info", _config.colors.info);
-            break;
-        }
-        case Severity::Unknown:
-        default: {
-            stream << style("unknown", _config.colors.unknown);
-            break;
-        }
-    }
+    stream << style(_name_of(severity), _colors_of(severity));
 }
 
 /*
@@ -92,9 +62,9 @@ void TextRenderer::render(const Severity& severity, std::ostream& stream) {
  *     spacer     ╶─┤    ·
  *     context    ╶─┤  3 │ int main() {
  *     line_group ╶┬┤  4 │    printf("Hello World!\n");
- *     w. labels   ││    ·    ╰────┤ ╰──────────────┴─▶ This is the string that is getting printed
- *                 ││    ·         │                    to the console
- *                 ╰┤    ·         ╰─▶ And this is the function that actually makes the magic happen
+ *     w. labels   ││    ·    │    │ ╰──────────────┴─▶ This is the string that is getting printed
+ *                 ││    ·    │    │                    to the console
+ *                 ╰┤    ·    ╰────┴─▶ And this is the function that actually makes the magic happen
  *     context    ╶─┤  5 │     return 0;
  *     spacer     ╶─┤    ·
  *     note       ╶┬┤    │ Note: This example showcases every little detail of the library, also with
@@ -107,16 +77,16 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
 
     this->render(report.severity(), stream);
 
-    if (report.code().has_value()) {
-        stream << "[" << report.code().value() << "]";
-    }
+    const auto code = report.code().has_value() ? "[" + report.code().value() + "]" : "";
+    stream << code << ": ";
 
-    stream << ": ";
-
-    const auto message_wrapped_padding = stream.tellp();
-    const auto message_available_width = static_cast<long>(MAX_TERMINAL_WIDTH) - message_wrapped_padding;
+    // The width can't be taken from the position of the stream, as it also includes color codes and previous output.
+    const auto message_wrapped_padding = visual_width(_name_of(report.severity()) + code + ": ");
     const auto message_wrapped_prefix = std::string(message_wrapped_padding, ' ');
-    render_wrapped_text(report.message(), message_wrapped_prefix, message_available_width, stream);
+    render_wrapped_text(report.message(), message_wrapped_prefix, _available_width(message_wrapped_padding), stream);
+
+    // Without any further details there is nothing that has to be closed.
+    if (file_groups.empty() && !report.note().has_value() && !report.help().has_value()) return;
 
     for (auto it = file_groups.begin(); it != file_groups.end(); ++it) {
         const auto& [source, file_group] = *it;
@@ -136,167 +106,253 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
         render(file_group, stream);
     }
 
-    if (report.note().has_value()) {
-        const auto note_prefix = _whitespaces + _config.glyphs.line_vertical + " Note: ";
-        const auto note_wrapped_prefix = _whitespaces + _config.glyphs.line_vertical + "       ";
+    const auto render_section = [&](const std::string& title, const std::optional<std::string>& text) {
+        if (!text.has_value()) return;
 
-        const auto note_wrapped_padding = visual_width(note_wrapped_prefix);
-        const auto note_available_width = static_cast<long>(MAX_TERMINAL_WIDTH) - note_wrapped_padding;
+        const auto prefix = _whitespaces + _config.glyphs.line_vertical + " ";
+        const auto wrapped_prefix = prefix + std::string(title.size(), ' ');
 
-        stream << note_prefix;
-        render_wrapped_text(report.note().value(), note_wrapped_prefix, note_available_width, stream);
-    }
+        stream << prefix << title;
+        render_wrapped_text(text.value(), wrapped_prefix, _available_width(visual_width(wrapped_prefix)), stream);
+    };
 
-    if (report.help().has_value()) {
-        const auto help_prefix = _whitespaces + _config.glyphs.line_vertical + " Help: ";
-        const auto help_wrapped_prefix = _whitespaces + _config.glyphs.line_vertical + "       ";
-
-        const auto help_wrapped_padding = visual_width(help_wrapped_prefix);
-        const auto help_available_width = static_cast<long>(MAX_TERMINAL_WIDTH) - help_wrapped_padding;
-
-        stream << help_prefix;
-        render_wrapped_text(report.help().value(), help_wrapped_prefix, help_available_width, stream);
-    }
+    render_section("Note: ", report.note());
+    render_section("Help: ", report.help());
 
     stream << _whitespaces << _config.glyphs.corner_bottom_right << "\n";
 }
 
 void TextRenderer::render(const FileGroup& file_group, std::ostream& stream) {
-    const auto max_line = static_cast<long>(file_group.source()->line_count());
-    const auto& line_groups = file_group.line_groups();
+    const auto layout = _create_layout(file_group);
 
-    long max_rendered_line = -1;
-    for (auto it = line_groups.begin(); it != line_groups.end(); ++it) {
-        const auto& label_group = it->second;
+    const auto labeled_lines = layout.labeled_lines();
 
-        const auto next_line = (it == std::prev(line_groups.end())) ? max_line : static_cast<long>(std::next(it)->second.line_number());
-        const auto prev_line = (it == line_groups.begin()) ? -1 : static_cast<long>(std::prev(it)->second.line_number());
+    // Returns the lanes of all labels that started above the line and haven't ended there yet.
+    const auto lanes_at = [&](const size_t line) {
+        auto row = GlyphRow(layout.lanes_width);
 
-        const auto current_line = static_cast<long>(label_group.line_number());
-
-        const auto max_padded_line = min(max_line - 1, next_line - 1, current_line + LINE_PADDING);
-        const auto min_padded_line = max(0L, prev_line + 1, current_line - LINE_PADDING);
-
-        if (it != line_groups.begin() && min_padded_line > max_rendered_line + 1) {
-            stream << _whitespaces << _config.glyphs.filler << " \n";
-        }
-
-        for (long line = min_padded_line; line <= max_padded_line; ++line) {
-            const bool source_line_needed = line > max_rendered_line;
-            const bool render_label_here = line == current_line;
-
-            if (source_line_needed) {
-                const auto line_text = file_group.source()->line(line);
-                stream << std::setw(static_cast<int>(_snippet_width))
-                       << line + 1 << " "
-                       << _config.glyphs.line_vertical << " "
-                       << line_text << '\n';
-                max_rendered_line = line;
+        for (const auto& placed : layout.labels) {
+            if (placed.first_line >= line || placed.last_line < line) {
+                continue;
             }
 
-            if (render_label_here) {
-                TextRenderer::render(label_group, stream);
+            row.add_directions(placed.lane_column, GlyphRow::Up | GlyphRow::Down);
+        }
+
+        return row.to_string(_config.glyphs);
+    };
+
+    size_t previous_end_line = 0;
+    for (const auto current_line : labeled_lines) {
+        // If there is a gap between labeled lines there should be a gap inbetween
+        const auto is_gap = current_line > (previous_end_line + LINE_PADDING);
+
+        const auto start_line = is_gap ? current_line - LINE_PADDING : previous_end_line;
+        const auto end_line = min(file_group.source()->line_count(), current_line + LINE_PADDING + 1);
+
+        if (previous_end_line > 0 && is_gap) {
+            stream << _whitespaces 
+                   << _config.glyphs.filler 
+                   << " " 
+                   << lanes_at(start_line) 
+                   << "\n";
+        }
+
+        for (auto line = start_line; line < end_line; ++line) {
+            stream << std::format("{:>{}} ", line + 1, _line_number_width - 1)
+                   << _config.glyphs.line_vertical 
+                   << " "
+                   << lanes_at(line)
+                   << file_group.source()->line(line) 
+                   << '\n';
+
+            if (labeled_lines.contains(line)) {
+                 _render_labels(layout, line, stream);
             }
         }
+
+        previous_end_line = end_line;
     }
 
     stream << _whitespaces << _config.glyphs.filler << " \n";
 }
 
-void TextRenderer::render(const LineGroup& line_group, std::ostream& stream) {
-    const auto& labels = line_group.labels();
+LabelLayout TextRenderer::_create_layout(const FileGroup& file_group) {
+    LabelLayout layout;
 
-    for (auto active_it = labels.rbegin(); active_it != labels.rend(); ++active_it) {
-        const auto& active_label = *active_it;
+    for (const auto& line_group : file_group.line_groups() | std::views::values) {
+        for (const auto& label : line_group.labels()) {
+            const auto& span = label.span();
 
-        // This equation consists of the following parts:
-        // [prefix][padding until label end][arrow][wrapped_text]
-        //  (padding + 1)      -> "  · " (the dynamic prefix)
-        //  (end_column + 4)   -> "┴─▶ " (4 characters have to be drawn at end_column)
-        //  MAX_TERMINAL_WIDTH -> a (for now) static variable that determines the terminal width
-        const auto end_column = active_label.span().end().column();
-        const auto available_width = static_cast<long>(MAX_TERMINAL_WIDTH)
-                                   - static_cast<long>(end_column + 4)
-                                   - static_cast<long>(_line_number_width + 1);
+            const auto start = span.start();
+            const auto end = visible_end(span);
 
-        const auto max_text_width = static_cast<size_t>(std::max(MIN_TEXT_WRAP, available_width));
-        const auto text_lines = wrap_text(active_label.text(), max_text_width);
+            // Even an empty label needs a single column to be visible.
+            const auto min_column = (start.row() == end.row()) ? start.column() : 0;
+            const auto last_column = std::max(end.column(), min_column + 1) - 1;
 
-        for (size_t text_index = 0; text_index < text_lines.size(); ++text_index) {
-            stream << _whitespaces << _config.glyphs.filler << " ";
+            layout.labels.push_back({ label, start.row(), end.row(), start.column(), last_column, 0 });
+        }
+    }
 
-            size_t current_column = 0;
-            for (auto inactive_it = labels.begin(); inactive_it != std::prev(active_it.base()); ++inactive_it) {
-                const auto& inactive_label = *inactive_it;
-                render(inactive_label, stream, text_lines, text_index, false, current_column);
-                current_column = inactive_label.span().end().column();
+    std::ranges::stable_sort(layout.labels, [](const PlacedLabel& lhs, const PlacedLabel& rhs) {
+        const auto lhs_start = lhs.label.span().start(), lhs_end = lhs.label.span().end();
+        const auto rhs_start = rhs.label.span().start(), rhs_end = rhs.label.span().end();
+        return (lhs_start != rhs_start) ? (lhs_start < rhs_start) : (lhs_end > rhs_end);
+    });
+
+    std::vector<size_t> lanes;
+    for (auto& placed : layout.labels) {
+        if (!placed.is_multi_line()) {
+            continue;
+        }
+
+        size_t lane = 0;
+
+        // Loop over all lanes available and check whether there is a lane that can be used as the multiline
+        // label already stopped and thus the lane is not taken anymore
+        while (lane < lanes.size() && lanes[lane] >= placed.first_line) {
+            lane++;
+        }
+
+        // If no lane was found emplace a temporary 0
+        if (lane == lanes.size()) { 
+            lanes.emplace_back(0);
+        }
+
+        lanes[lane] = placed.last_line;
+        placed.lane_column = lane * LANE_WIDTH;
+    }
+
+    layout.lanes_width = lanes.size() * LANE_WIDTH;
+
+    // Adjust the first columns by the lane amount calculated
+    for (auto& placed : layout.labels) {
+        placed.first_column += layout.lanes_width;
+        placed.last_column += layout.lanes_width;
+    }
+
+    return layout;
+}
+
+/*
+ * Every label is drawn in its own row, while the rows above contain the vertical lines that lead to it:
+ *
+ *      1 │   foo(bar(1),
+ *        · ╭─╯   │    │
+ *        · │     ╰────┴─▶ This label starts and ends on the same line
+ *      2 │ │     2)
+ *        · ╰──────┴─▶ This one started above, so its line comes from a lane in front of the source code
+ *
+ * Such a line leaves a cell upwards if it comes from the row above, and downwards if it is still needed by a label
+ * below. Together with the horizontal line of the label, this results in all the corners and crossings.
+ */
+void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, std::ostream& stream) const {
+    std::vector<PlacedLabel> labels;
+
+    GlyphRow passing_lanes;
+    for (const auto& placed : layout.labels) {
+        if (placed.first_line == line || placed.last_line == line) {
+            labels.push_back(placed);
+        } else if (placed.first_line < line && placed.last_line > line) {
+            passing_lanes.add_directions(placed.lane_column, GlyphRow::Up | GlyphRow::Down);
+        }
+    }
+
+    const auto starts_here = [&](const PlacedLabel& placed) { return placed.first_line == line; };
+    const auto ends_here = [&](const PlacedLabel& placed) { return placed.last_line == line; };
+
+    const auto ending_labels = std::ranges::stable_partition(labels, std::not_fn(ends_here));
+    std::ranges::stable_sort(ending_labels, [](const PlacedLabel& lhs, const PlacedLabel& rhs) {
+        if (lhs.last_column != rhs.last_column) return lhs.last_column > rhs.last_column;
+        return lhs.connector_column() > rhs.connector_column();
+    });
+
+    // Adds the vertical lines that exist after the given number of labels is drawn.
+    const auto add_vertical_lines = [&](GlyphRow& row, const size_t drawn_labels, const uint8_t directions) {
+        for (size_t index = 0; index < labels.size(); ++index) {
+            const auto& placed = labels[index];
+            const auto is_drawn = index < drawn_labels;
+
+            if (!ends_here(placed)) {
+                row.add_directions(is_drawn ? placed.lane_column : placed.first_column, directions);
+            } else if (!is_drawn) {
+                row.add_directions(placed.connector_column(), directions);
+                row.add_directions(placed.last_column, directions);
             }
+        }
+    };
 
-            render(active_label, stream, text_lines, text_index, true, current_column);
-            stream << "\n";
+    const auto row_prefix = _whitespaces + _config.glyphs.filler + " ";
+
+    for (size_t index = 0; index < labels.size(); ++index) {
+        const auto& placed = labels[index];
+
+        auto row = passing_lanes;
+        add_vertical_lines(row, index, GlyphRow::Up);
+        add_vertical_lines(row, index + 1, GlyphRow::Down);
+
+        if (ends_here(placed)) {
+            row.add_horizontal_line(placed.connector_column(), placed.last_column);
+            row.add_directions(placed.last_column, GlyphRow::Right);
+
+            // Below the first row, only the lines that lead to the remaining labels are left. None of them is further right
+            // than the current label, so the row is never wider and only has to be padded up to the text.
+            auto wrapped_row = passing_lanes;
+            add_vertical_lines(wrapped_row, index + 1, GlyphRow::Up | GlyphRow::Down);
+
+            const auto wrapped_padding = row.width() - wrapped_row.width() + ARROW_WIDTH;
+            const auto wrapped_prefix = row_prefix + wrapped_row.to_string(_config.glyphs) + std::string(wrapped_padding, ' ');
+            const auto used_width = (_line_number_width + 2) + row.width() + ARROW_WIDTH;
+
+            stream << row_prefix << row.to_string(_config.glyphs) << _config.glyphs.line_horizontal << _config.glyphs.arrow_right << " ";
+            render_wrapped_text(placed.label.text(), wrapped_prefix, _available_width(used_width), stream);
+        } else if (starts_here(placed)) {
+            row.add_horizontal_line(placed.lane_column, placed.first_column);
+
+            stream << row_prefix << row.to_string(_config.glyphs) << "\n";
         }
     }
 }
 
-void TextRenderer::render(const Label& label, std::ostream& stream, const std::vector<std::string>& text_lines, const size_t text_index,
-                          const bool active_render, const size_t column_start) const {
-    const auto start = label.span().start().column();
-    const auto end = label.span().end().column();
-    const auto is_first_line = (text_index == 0);
-
-    for (size_t column = column_start; column < end - 1; column++) {
-        if (column == start) {
-            if (active_render) {
-                if (is_first_line) {
-                    stream << _config.glyphs.label_start;
-                } else {
-                    stream << " ";
-                }
-            } else {
-                stream << _config.glyphs.line_vertical;
-            }
-        } else if (column > start) {
-            if (active_render && is_first_line) {
-                stream << _config.glyphs.line_horizontal;
-            } else {
-                stream << " ";
-            }
-        } else {
-            stream << " ";
-        }
+const std::string& TextRenderer::_name_of(const Severity& severity) const {
+    switch (severity) {
+        case Severity::Bug: return _config.names.bug;
+        case Severity::Error: return _config.names.error;
+        case Severity::Warning: return _config.names.warning;
+        case Severity::Info: return _config.names.info;
+        case Severity::Unknown:
+        default: return _config.names.unknown;
     }
+}
 
-    if (!active_render) {
-        stream << _config.glyphs.line_vertical;
-        return;
+const std::vector<Code>& TextRenderer::_colors_of(const Severity& severity) const {
+    switch (severity) {
+        case Severity::Bug: return _config.colors.bug;
+        case Severity::Error: return _config.colors.error;
+        case Severity::Warning: return _config.colors.warning;
+        case Severity::Info: return _config.colors.info;
+        case Severity::Unknown:
+        default: return _config.colors.unknown;
     }
+}
 
-    if (is_first_line) {
-        if (start == end - 1) {
-            stream << _config.glyphs.label_start;
-        } else {
-            stream << _config.glyphs.label_end;
-        }
+size_t TextRenderer::_available_width(const size_t used_width) const {
+    if (!_config.max_width.has_value()) return std::numeric_limits<size_t>::max();
 
-        stream << _config.glyphs.line_horizontal << _config.glyphs.arrow_right << " ";
-    } else {
-        // We need to pad with spaces equal to the visual width of "┴─▶ " or "╰─▶ ", which is 4.
-        stream << "    ";
-    }
-
-    const auto& text = text_lines[text_index];
-    stream << text;
+    const auto max_width = _config.max_width.value();
+    return (max_width > used_width + MIN_TEXT_WRAP) ? max_width - used_width : MIN_TEXT_WRAP;
 }
 
 size_t TextRenderer::widest_line_number(const Report::MappedFileGroups& groups, const size_t padding) {
     size_t max_line = 0;
 
     for (const auto& group : groups | std::views::values) {
-        auto& lines = group.line_groups();
-        if (lines.empty()) continue;
-
-        // line_groups() is ordered; last key is the largest line number
-        max_line = std::max(max_line, lines.rbegin()->first);
+        for (const auto& line_group : group.line_groups() | std::views::values) {
+            for (const auto& label : line_group.labels()) {
+                max_line = std::max(max_line, visible_end(label.span()).row());
+            }
+        }
     }
 
     // Convert to the 1-based display line number and apply padding

@@ -29,6 +29,8 @@ and any tool that needs to point to precise locations in text sources and explai
 - Grouping by file and line with clean text layout
 - Output similar to modern compilers (multi-line, guides/arrows)
 - Works with multiple sources/files in a single report
+- Works without any source as well, where a report with only a message is a single line
+- Configurable glyphs, colors, severity names and line width
 
 ## Demo
 

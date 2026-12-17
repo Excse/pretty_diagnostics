@@ -1,98 +1,59 @@
 #pragma once
 
+#include <cstddef>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "color.hpp"
+#include "config.hpp"
 #include "report.hpp"
 
 namespace pretty_diagnostics {
 
 /**
- * @brief Collection of glyphs used for rendering text-based UI elements
+ * @brief A label together with the position at which it is drawn
  *
- * A GlyphSet defines all characters used to draw borders, connectors,
- * labels, and indicators in the TextRenderer. Different glyph sets
- * (e.g. Unicode or ASCII) allow the renderer to adapt to terminal
- * capabilities and user preferences
+ * Columns are counted from the left edge of the snippet, so they include the space for the lanes.
+ * A lane is a column in front of the source code, in which the line of a label over several lines runs down.
+ *
+ * In contrast to the span of the label, this is the position on the screen and not in the source. Thus the last line
+ * and column are inclusive, and a newline at the end of the span doesn't count as another line.
  */
-struct GlyphSet {
-    std::string corner_top_left;
-    std::string corner_bottom_right;
-    std::string tee_right;
-    std::string cap_left;
-    std::string cap_right;
-    std::string line_vertical;
-    std::string line_horizontal;
-    std::string label_start;
-    std::string label_end;
-    std::string filler;
-    std::string arrow_right;
+struct PlacedLabel {
+    Label label;
+    size_t first_line, last_line;
+    size_t first_column, last_column;
+    size_t lane_column;
+
+    /**
+     * @brief Returns whether the label starts and ends on different lines
+     *
+     * @return True if the label needs a lane
+     */
+    [[nodiscard]] bool is_multi_line() const { return first_line != last_line; }
+
+    /**
+     * @brief Returns the column at which the connector begins, the horizontal line that leads to the text
+     *
+     * @return Column of the lane for a label over several lines, otherwise its first column
+     */
+    [[nodiscard]] size_t connector_column() const { return is_multi_line() ? lane_column : first_column; }
 };
 
-namespace Glyphs {
-    /**
-     * @brief Returns a Unicode glyph set for rich terminal rendering
-     *
-     * Uses box-drawing and symbolic Unicode characters. Recommended
-     * for modern terminals with full Unicode support
-     */
-    GlyphSet Unicode();
-
-    /**
-     * @brief Returns an ASCII-only glyph set for maximum compatibility
-     *
-     * Uses simple ASCII characters to ensure correct rendering on
-     * limited or legacy terminals
-     */
-    GlyphSet Ascii();
-} // namespace Glyphs
-
 /**
- * @brief Collection of color styles used for semantic highlighting
- *
- * A ColorSet groups together styles used to visually distinguish
- * different kinds of messages (errors, warnings, notes, etc.)
- * in the TextRenderer output.
+ * @brief All placed labels of a file group and the width of the lanes in front of its source code
  */
-struct ColorSet {
-    std::vector<color::Code> error;
-    std::vector<color::Code> warning;
-    std::vector<color::Code> info;
-    std::vector<color::Code> unknown;
-};
-
-namespace Colors {
-    /**
-     * @brief Returns the default ANSI color set for rendering
-     *
-     * Provides a sensible set of ANSI color styles suitable for
-     * most terminals. Intended as the default color configuration
-     * for the TextRenderer.
-     */
-    ColorSet Default();
-}
-
-/**
- * @brief Configuration options for the TextRenderer
- *
- * Controls visual aspects of the renderer, including which glyph
- * set is used to draw borders, connectors, and labels
- */
-struct Config {
-    /**
-     * @brief Glyph set used for rendering.
-     *
-     * Defaults to the Unicode glyph set.
-     */
-    GlyphSet glyphs = Glyphs::Unicode();
+struct LabelLayout {
+    std::vector<PlacedLabel> labels;
+    size_t lanes_width = 0;
 
     /**
-     * @brief Color set used for rendering.
+     * @brief Returns all lines on which at least one label starts or ends
      *
-     * Defaults to the standard ANSI color set.
+     * @return Ordered 0-based line numbers
      */
-    ColorSet colors = Colors::Default();
+    [[nodiscard]] std::set<size_t> labeled_lines() const;
 };
 
 /**
@@ -135,30 +96,6 @@ public:
     void render(const FileGroup& file_group, std::ostream& stream) override;
 
     /**
-     * @brief Renders a single line group to the stream
-     *
-     * @param line_group Line group to render
-     * @param stream Output stream to write to
-     */
-    void render(const LineGroup& line_group, std::ostream& stream) override;
-
-    /**
-     * @brief Renders an individual label, optionally in active mode to draw the actual
-     *        span arrows
-     *
-     * @param label Label to render
-     * @param stream Output stream to write to
-     * @param text_lines Pre-wrapped lines of the label text
-     * @param text_index Index into @p text_lines to start rendering from
-     * @param active_render Whether to draw guides/arrows for the label
-     * @param column_start Optional starting column for rendering (0-based)
-     *
-     * @return Next text index to continue rendering wrapped text
-     */
-    void render(const Label& label, std::ostream& stream, const std::vector<std::string>& text_lines, size_t text_index, bool active_render,
-                size_t column_start = 0) const;
-
-    /**
      * @brief Prints the wrapped text into lines no longer than `max_width` characters and adds a prefix to
      *        wrapped lines
      *
@@ -190,7 +127,53 @@ public:
     [[nodiscard]] static std::vector<std::string> wrap_text(const std::string& text, size_t max_width);
 
 private:
-    size_t _line_number_width, _snippet_width;
+    /**
+     * @brief Creates the layout, which defines at which lines and columns the labels are drawn
+     *
+     * @param file_group File group with the labels
+     *
+     * @return Layout with all labels and the width of their lanes
+     */
+    [[nodiscard]] static LabelLayout _create_layout(const FileGroup& file_group);
+
+    /**
+     * @brief Renders all labels that start or end on the given line
+     *
+     * @param layout Layout of the labels
+     * @param line 0-based line number
+     * @param stream Output stream to write to
+     */
+    void _render_labels(const LabelLayout& layout, size_t line, std::ostream& stream) const;
+
+    /**
+     * @brief Returns the name of the severity
+     *
+     * @param severity Severity to look up
+     *
+     * @return Configured name of the severity
+     */
+    [[nodiscard]] const std::string& _name_of(const Severity& severity) const;
+
+    /**
+     * @brief Returns the colors of the severity
+     *
+     * @param severity Severity to look up
+     *
+     * @return Configured colors of the severity
+     */
+    [[nodiscard]] const std::vector<color::Code>& _colors_of(const Severity& severity) const;
+
+    /**
+     * @brief Computes how much width is left for a text, which is always enough for a few characters
+     *
+     * @param used_width Width that is already used in front of the text
+     *
+     * @return Maximum width of the text
+     */
+    [[nodiscard]] size_t _available_width(size_t used_width) const;
+
+private:
+    size_t _line_number_width;
     std::string _whitespaces;
     Config _config;
 };

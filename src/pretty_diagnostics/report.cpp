@@ -43,16 +43,6 @@ Report::Builder& Report::Builder::label(std::string text, Span span) {
     auto& file_group = _file_groups.try_emplace(span.source(), FileGroup(span.source(), FileGroup::MappedLineGroups())).first->second;
     auto& line_group = file_group.line_groups().try_emplace(span.line(), LineGroup(span.line(), {})).first->second;
 
-    for (const auto& label : line_group.labels()) {
-        if (!label.span().intersects(span)) continue;
-
-        if (label.span().start().row() != label.span().end().row()) {
-            throw std::runtime_error("Report::Builder::label(): currently multi-row spans are not supported");
-        }
-
-        throw std::runtime_error("Report::Builder::label(): there is an intersection with a different label");
-    }
-
     line_group.labels().insert(Label(std::move(text), std::move(span)));
 
     return *this;
