@@ -19,6 +19,7 @@ and any tool that needs to point to precise locations in text sources and explai
 - [Installation](#installation)
   - [Option A: Install to your system](#option-a-install-to-your-system)
   - [Option B: FetchContent (vendored)](#option-b-fetchcontent-vendored)
+  - [Option C: Single header](#option-c-single-header)
 - [CMake Integration](#cmake-integration)
 - [Example Usage](#example-usage)
 - [Describing Reports with Annotations](#describing-reports-with-annotations)
@@ -87,6 +88,28 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(pretty_diagnostics)
 ```
+
+### Option C: Single header
+
+The entire library is also available as one file, which can be used without CMake. Copy
+[`single_include/pretty_diagnostics.hpp`](single_include/pretty_diagnostics.hpp) into your project, or download it:
+
+```sh
+curl -LO https://raw.githubusercontent.com/Excse/pretty_diagnostics/main/single_include/pretty_diagnostics.hpp
+```
+
+Then add a source file that contains only the implementation:
+
+```cpp
+#define PRETTY_DIAGNOSTICS_IMPLEMENTATION
+#include "pretty_diagnostics.hpp"
+```
+
+All other files include the header without the definition. Every file that includes it has to be compiled with
+`-std=c++26 -freflection`.
+
+The header is generated with [Quom](https://github.com/Viatorus/quom). This happens automatically after every change on
+`main`, so it doesn't have to be updated by hand.
 
 ## CMake Integration
 
