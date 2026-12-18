@@ -90,6 +90,18 @@ struct VisualChar {
 [[nodiscard]] VisualChar get_visual_char(std::string_view input, size_t index);
 
 /**
+ * @brief Returns the byte count of a UTF-8 character, but only if it's valid
+ *
+ * In contrast to `get_visual_char`, the entire character is checked. Thus truncated and overlong characters, surrogates
+ * and everything above U+10FFFF are invalid.
+ *
+ * @param input String that contains the character
+ * @param index Byte index at which the character starts
+ * @return Number of bytes, or 0 if the character is invalid or the index is out of range
+ */
+[[nodiscard]] size_t utf8_size(std::string_view input, size_t index);
+
+/**
  * @brief Calculates the visual display width of a UTF-8 string (for terminal display)
  *
  * ASCII characters count as 1, most 3- and 4-byte characters (CJK, emojis) as 2.

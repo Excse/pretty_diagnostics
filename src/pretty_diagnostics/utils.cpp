@@ -1,5 +1,6 @@
 #include "pretty_diagnostics/utils.hpp"
 
+#include <cstdint>
 #include <iostream>
 #include <limits>
 
@@ -121,6 +122,29 @@ VisualChar pretty_diagnostics::get_visual_char(const std::string_view input, con
 
     // Invalid or truncated UTF-8
     return { 1, 1 };
+}
+
+size_t pretty_diagnostics::utf8_size(const std::string_view input, const size_t index) {
+    if (index >= input.size()) return 0;
+
+    const auto first = static_cast<uint8_t>(input[index]);
+
+    // Anything that isn't ASCII, but still only a single byte, is invalid or truncated.
+    const auto size = get_visual_char(input, index).byte_count;
+    if (size == 1) return first < 0x80 ? 1 : 0;
+
+    uint32_t code_point = first & (0x7F >> size);
+    for (const auto character : input.substr(index + 1, size - 1)) {
+        const auto byte = static_cast<uint8_t>(character);
+        if ((byte & 0xC0) != 0x80) return 0;
+
+        code_point = (code_point << 6) | (byte & 0x3F);
+    }
+
+    const uint32_t min_code_point = (size == 2) ? 0x80 : (size == 3) ? 0x800 : 0x10000;
+    const auto is_surrogate = code_point >= 0xD800 && code_point <= 0xDFFF;
+    const auto is_valid = code_point >= min_code_point && code_point <= 0x10FFFF && !is_surrogate;
+    return is_valid ? size : 0;
 }
 
 size_t pretty_diagnostics::visual_width(const std::string_view input) {

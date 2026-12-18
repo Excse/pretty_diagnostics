@@ -4,19 +4,28 @@
 #include <sstream>
 #include <string>
 
-#include "pretty_diagnostics/renderer.hpp"
+#include "pretty_diagnostics/renderers/json_renderer.hpp"
+#include "pretty_diagnostics/renderers/text_renderer.hpp"
 #include "pretty_diagnostics/source.hpp"
 
-inline std::shared_ptr<pretty_diagnostics::Source> source_of(const std::string& contents) {
-    return std::make_shared<pretty_diagnostics::StringSource>(contents, "test");
+using namespace pretty_diagnostics;
+
+inline std::shared_ptr<Source> source_of(const std::string& contents) {
+    return make_source(contents, "test");
 }
 
-inline std::string render(const pretty_diagnostics::Report& report, const pretty_diagnostics::Config& config = {}, const bool colored = false) {
+inline std::string render(const Report& report, const Config& config = {}, const bool colored = false) {
     auto stream = std::ostringstream();
-    pretty_diagnostics::color::set_color_enabled(stream, colored);
+    color::set_color_enabled(stream, colored);
 
-    auto renderer = pretty_diagnostics::TextRenderer(report, config);
-    report.render(renderer, stream);
+    TextRenderer(config).render(report, stream);
+
+    return stream.str();
+}
+
+inline std::string render_json(const Report& report, const size_t indent = 0) {
+    auto stream = std::ostringstream();
+    JsonRenderer(indent).render(report, stream);
 
     return stream.str();
 }

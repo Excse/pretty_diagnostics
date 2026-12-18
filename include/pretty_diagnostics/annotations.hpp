@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "renderers/text_renderer.hpp"
 #include "report.hpp"
 #include "span.hpp"
 
@@ -596,6 +597,19 @@ template <AnnotatedReport Type>
     }
 
     return builder.build();
+}
+
+/**
+ * @brief Creates the report that is described by the annotations of a struct and prints it as text
+ *
+ * @tparam Type Type of the struct, which must have the annotation `bug`, `error`, `warning` or `info`
+ * @param values Struct with the values that are used in the texts and the spans of the labels
+ * @param config Optional configuration for the renderer
+ * @param stream Output stream to write to (defaults to std::cerr)
+ */
+template <AnnotatedReport Type>
+void print(const Type& values, Config config = {}, std::ostream& stream = std::cerr) {
+    print(create_report(values), std::move(config), stream);
 }
 } // namespace pretty_diagnostics
 

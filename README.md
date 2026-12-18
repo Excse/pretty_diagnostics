@@ -22,6 +22,7 @@ and any tool that needs to point to precise locations in text sources and explai
 - [CMake Integration](#cmake-integration)
 - [Example Usage](#example-usage)
 - [Describing Reports with Annotations](#describing-reports-with-annotations)
+- [Other Output Formats](#other-output-formats)
 - [License](#license)
 
 ## Features
@@ -32,6 +33,7 @@ and any tool that needs to point to precise locations in text sources and explai
 - Works with multiple sources/files in a single report
 - Works without any source as well, where a report with only a message is a single line
 - Reports can be described by the annotations of a struct, which are checked by the compiler
+- Output as text or JSON, where other formats can be added with a custom renderer
 - Configurable glyphs, colors, severity names and line width
 
 ## Demo
@@ -97,17 +99,12 @@ target_link_libraries(YourTarget PRIVATE pretty_diagnostics::pretty_diagnostics)
 ## Example Usage
 
 ```cpp
-#include <iostream>
-#include <memory>
-
-#include "pretty_diagnostics/renderer.hpp"
-#include "pretty_diagnostics/report.hpp"
-#include "pretty_diagnostics/source.hpp"
+#include "pretty_diagnostics/pretty_diagnostics.hpp"
 
 using namespace pretty_diagnostics;
 
 int main() {
-    const auto file = std::make_shared<FileSource>("resources/main.c");
+    const auto file = load_source("resources/main.c");
 
     const auto report = Report::Builder()
                        .severity(Severity::Error)
@@ -121,10 +118,12 @@ int main() {
                        .help("Visit https://github.com/Excse/pretty_diagnostics for more help.")
                        .build();
 
-    auto renderer = TextRenderer(report);
-    report.render(renderer, std::cout);
+    print(report);
 }
 ```
+
+`print` writes to `std::cerr` and uses colors if it's a terminal. The configuration and the stream can be changed, for
+example with `print(report, { .max_width = 120 }, std::cout)`.
 
 ## Describing Reports with Annotations
 
@@ -132,13 +131,9 @@ Instead of building every report by hand, a struct can describe it. Its members 
 annotations contain the texts:
 
 ```cpp
-#include <iostream>
-#include <memory>
 #include <string>
 
-#include "pretty_diagnostics/annotations.hpp"
-#include "pretty_diagnostics/renderer.hpp"
-#include "pretty_diagnostics/source.hpp"
+#include "pretty_diagnostics/pretty_diagnostics.hpp"
 
 using namespace pretty_diagnostics;
 
@@ -151,14 +146,13 @@ struct [[=error("E1002", "Unexpected character '{got}'")]] UnexpectedChar {
 };
 
 int main() {
-    const auto source = std::make_shared<StringSource>("number = 0b102", "example");
+    const auto source = make_source("number = 0b102", "example");
 
-    const auto report = create_report(UnexpectedChar{ '2', "a binary digit (0 or 1)", { source, 13, 14 } });
-
-    auto renderer = TextRenderer(report);
-    report.render(renderer, std::cout);
+    print(UnexpectedChar{ '2', "a binary digit (0 or 1)", { source, 13, 14 } });
 }
 ```
+
+Use `create_report` instead of `print` to get the `Report` itself.
 
 | Annotation                          | Belongs to                   | Meaning                                                   |
 |-------------------------------------|------------------------------|-----------------------------------------------------------|
@@ -173,6 +167,39 @@ int main() {
 - A label, a note or a help is left out if its text uses a `std::optional` that is empty. The same applies to the label
   of such a member. The message can't use one, as it always has to exist.
 - A mistake doesn't compile. For example, a wrong name results in `'{nam}' is used, but there is no member with this name`.
+
+## Other Output Formats
+
+`print` is a shortcut for the `TextRenderer`. The `JsonRenderer` writes every report as a JSON object on its own line, so that
+other tools can read it:
+
+```cpp
+JsonRenderer json;
+json.render(report, std::cout);
+```
+
+```json
+{"severity":"error","code":"E1002","message":"Unexpected character '2'","labels":[{"text":"Expected a binary digit (0 or 1)","path":"example","start":{"line":0,"column":13,"index":13},"end":{"line":0,"column":14,"index":14}}],"note":null,"help":null}
+```
+
+Use `JsonRenderer json(2)` to get an indented object over several lines instead, which is easier to read.
+
+Lines, columns and indices are 0-based, and the end is exclusive. The column is the visual one, while the index is the exact
+byte in the source.
+
+Implement `IReporterRenderer` to support another format. A renderer can be used for any number of reports:
+
+```cpp
+class MyRenderer final : public IReporterRenderer {
+public:
+    void render(const Report& report, std::ostream& stream) override {
+        stream << report.message() << "\n";
+    }
+};
+
+MyRenderer renderer;
+renderer.render(report, std::cout);
+```
 
 ## License
 

@@ -1,0 +1,15 @@
+{
+  "severity": "error",
+  "code": "E1337",
+  "message": "A curious girl leaves home, survives a dangerous adventure, defeats a dragon, finds a treasure, and returns wiser and happy. 🐉✨",
+  "labels": [
+    {
+      "text": "This is the hole she fell through!",
+      "path": "pretty_diagnostics/renderers/snapshots/04-unicode-wrap.txt",
+      "start": { "line": 0, "column": 60, "index": 106 },
+      "end": { "line": 0, "column": 64, "index": 112 }
+    }
+  ],
+  "note": null,
+  "help": null
+}

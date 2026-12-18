@@ -1,11 +1,11 @@
 error[E1337]: Displaying a brief summary of what happened
-   ╭╴pretty_diagnostics/renderer/snapshots/02-renderer.c╶─
+   ╭╴pretty_diagnostics/renderers/snapshots/02-renderer.c╶─
    ·
  1 │ #include <stdio.h>
    ·           │ ││╰─┴─▶ Lorem ipsum dolor sit amet, consectetur adipiscing 
    ·           │ ││      elit. Suspendisse semper hendrerit iaculis. Integer 
    ·           │ ││      suscipit facilisis libero sed consectetur. Fusce turpis
-   ·           │ ││       risus, elementum nec fermentum quis, ultricies a 
+   ·           │ ││      risus, elementum nec fermentum quis, ultricies a 
    ·           │ ││      libero. Aliquam et nisi quis elit pulvinar vestibulum 
    ·           │ ││      sit amet id est. Integer.
    ·           │ │╰─▶ Lorem ipsum dolor sit amet, consectetur adipiscing elit. 
@@ -25,7 +25,7 @@ error[E1337]: Displaying a brief summary of what happened
  4 │     printf("Hello World!\n");
    ·     │ ││││ │     ││╰──────┴─▶ Lorem ipsum dolor sit amet, consectetur 
    ·     │ ││││ │     ││           adipiscing elit. Suspendisse semper hendrerit
-   ·     │ ││││ │     ││            iaculis. Integer suscipit facilisis libero 
+   ·     │ ││││ │     ││           iaculis. Integer suscipit facilisis libero 
    ·     │ ││││ │     ││           sed consectetur. Fusce turpis risus, 
    ·     │ ││││ │     ││           elementum nec fermentum quis, ultricies a 
    ·     │ ││││ │     ││           libero. Aliquam et nisi quis elit pulvinar 
@@ -34,7 +34,7 @@ error[E1337]: Displaying a brief summary of what happened
    ·     │ ││││ │     │    elit. Suspendisse semper hendrerit iaculis. Integer 
    ·     │ ││││ │     │    suscipit facilisis libero sed consectetur. Fusce 
    ·     │ ││││ │     │    turpis risus, elementum nec fermentum quis, ultricies
-   ·     │ ││││ │     │     a libero. Aliquam et nisi quis elit pulvinar 
+   ·     │ ││││ │     │    a libero. Aliquam et nisi quis elit pulvinar 
    ·     │ ││││ │     │    vestibulum sit amet id est. Integer.
    ·     │ ││││ ╰─────┴─▶ Lorem ipsum dolor sit amet, consectetur adipiscing 
    ·     │ ││││           elit. Suspendisse semper hendrerit iaculis. Integer 
@@ -49,7 +49,7 @@ error[E1337]: Displaying a brief summary of what happened
    ·     │ ││     nisi quis elit pulvinar vestibulum sit amet id est. Integer.
    ·     │ │╰─▶ Lorem ipsum dolor sit amet, consectetur adipiscing elit. 
    ·     │ │    Suspendisse semper hendrerit iaculis. Integer suscipit facilisis
-   ·     │ │     libero sed consectetur. Fusce turpis risus, elementum nec 
+   ·     │ │    libero sed consectetur. Fusce turpis risus, elementum nec 
    ·     │ │    fermentum quis, ultricies a libero. Aliquam et nisi quis elit 
    ·     │ │    pulvinar vestibulum sit amet id est. Integer.
    ·     ╰─┴─▶ Lorem ipsum dolor sit amet, consectetur adipiscing elit. 
@@ -60,12 +60,12 @@ error[E1337]: Displaying a brief summary of what happened
  5 │     return 0;
    · 
    │ Note: Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse
-   │        semper hendrerit iaculis. Integer suscipit facilisis libero sed 
+   │       semper hendrerit iaculis. Integer suscipit facilisis libero sed 
    │       consectetur. Fusce turpis risus, elementum nec fermentum quis, 
    │       ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum 
    │       sit amet id est. Integer.
    │ Help: Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse
-   │        semper hendrerit iaculis. Integer suscipit facilisis libero sed 
+   │       semper hendrerit iaculis. Integer suscipit facilisis libero sed 
    │       consectetur. Fusce turpis risus, elementum nec fermentum quis, 
    │       ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum 
    │       sit amet id est. Integer.

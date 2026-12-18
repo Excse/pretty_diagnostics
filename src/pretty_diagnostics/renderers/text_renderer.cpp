@@ -1,4 +1,4 @@
-#include "pretty_diagnostics/renderer.hpp"
+#include "pretty_diagnostics/renderers/text_renderer.hpp"
 #include "pretty_diagnostics/glyphs.hpp"
 #include "pretty_diagnostics/utils.hpp"
 
@@ -8,6 +8,7 @@
 #include <limits>
 #include <ranges>
 #include <set>
+#include <sstream>
 #include <utility>
 #include <vector>
 
@@ -24,8 +25,8 @@ constexpr size_t LANE_WIDTH = 2;
 // two columns for each of the glyphs.
 constexpr size_t ARROW_WIDTH = 3;
 
-// A span that ends at the start of a line only includes the newline in front of it, but nothing of the line itself. 
-// Thusit visibly ends on the previous line.
+// A span that ends at the start of a line only includes the newline in front of it, but nothing of the line itself.
+// Thus it visibly ends on the previous line.
 static Location visible_end(const Span& span) {
     const auto end = span.end();
     if (end.row() == span.start().row() || end.column() > 0) return end;
@@ -44,38 +45,16 @@ std::set<size_t> LabelLayout::labeled_lines() const {
     return lines;
 }
 
-TextRenderer::TextRenderer(const Report& report, Config config) : _config(std::move(config)) {
-    _line_number_width = widest_line_number(report.file_groups(), LINE_PADDING) + 2;
-    _whitespaces = std::string(_line_number_width, ' ');
+TextRenderer::TextRenderer(Config config) : _config(std::move(config)) {
 }
 
-void TextRenderer::render(const Severity& severity, std::ostream& stream) {
-    stream << style(_name_of(severity), _colors_of(severity));
-}
-
-/*
- *     header     ╶─┤ error[E1337]: Displaying a brief summary of what happened
- *     file_group ╶─┤    ╭╴resources/example╶─
- *     spacer     ╶─┤    ·
- *     line_group ╶┬┤  1 │ #include <stdio.h>
- *     w. labels   ╰┤    ·           ╰─────┴─▶ Relevant include to enable the usage of printf
- *     spacer     ╶─┤    ·
- *     context    ╶─┤  3 │ int main() {
- *     line_group ╶┬┤  4 │    printf("Hello World!\n");
- *     w. labels   ││    ·    │    │ ╰──────────────┴─▶ This is the string that is getting printed
- *                 ││    ·    │    │                    to the console
- *                 ╰┤    ·    ╰────┴─▶ And this is the function that actually makes the magic happen
- *     context    ╶─┤  5 │     return 0;
- *     spacer     ╶─┤    ·
- *     note       ╶┬┤    │ Note: This example showcases every little detail of the library, also with
- *                 ╰┤    │       the capability of line wrapping.
- *     help         │    │ Help: Visit https://github.com/Excse/pretty_diagnostics for more help.
- *     bottom     ╶─┤ ───╯
- */
 void TextRenderer::render(const Report& report, std::ostream& stream) {
     const auto& file_groups = report.file_groups();
 
-    this->render(report.severity(), stream);
+    const auto line_number_width = widest_line_number(file_groups, LINE_PADDING) + 2;
+    const auto whitespaces = std::string(line_number_width, ' ');
+
+    stream << style(_name_of(report.severity()), _colors_of(report.severity()));
 
     const auto code = report.code().has_value() ? "[" + report.code().value() + "]" : "";
     stream << code << ": ";
@@ -92,24 +71,24 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
         const auto& [source, file_group] = *it;
 
         if (it == file_groups.begin()) {
-            stream << _whitespaces << _config.glyphs.corner_top_left;
+            stream << whitespaces << _config.glyphs.corner_top_left;
         } else {
-            stream << _whitespaces << _config.glyphs.tee_right;
+            stream << whitespaces << _config.glyphs.tee_right;
         }
 
         stream << _config.glyphs.cap_left << source->path() << _config.glyphs.cap_right << "\n";
 
         if (it == file_groups.begin()) {
-            stream << _whitespaces << _config.glyphs.filler << "\n";
+            stream << whitespaces << _config.glyphs.filler << "\n";
         }
 
-        render(file_group, stream);
+        _render_file_group(file_group, line_number_width, stream);
     }
 
     const auto render_section = [&](const std::string& title, const std::optional<std::string>& text) {
         if (!text.has_value()) return;
 
-        const auto prefix = _whitespaces + _config.glyphs.line_vertical + " ";
+        const auto prefix = whitespaces + _config.glyphs.line_vertical + " ";
         const auto wrapped_prefix = prefix + std::string(title.size(), ' ');
 
         stream << prefix << title;
@@ -119,10 +98,11 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
     render_section("Note: ", report.note());
     render_section("Help: ", report.help());
 
-    stream << _whitespaces << _config.glyphs.corner_bottom_right << "\n";
+    stream << whitespaces << _config.glyphs.corner_bottom_right << "\n";
 }
 
-void TextRenderer::render(const FileGroup& file_group, std::ostream& stream) {
+void TextRenderer::_render_file_group(const FileGroup& file_group, const size_t line_number_width, std::ostream& stream) const {
+    const auto whitespaces = std::string(line_number_width, ' ');
     const auto layout = _create_layout(file_group);
 
     const auto labeled_lines = layout.labeled_lines();
@@ -151,30 +131,30 @@ void TextRenderer::render(const FileGroup& file_group, std::ostream& stream) {
         const auto end_line = min(file_group.source()->line_count(), current_line + LINE_PADDING + 1);
 
         if (previous_end_line > 0 && is_gap) {
-            stream << _whitespaces 
-                   << _config.glyphs.filler 
-                   << " " 
-                   << lanes_at(start_line) 
+            stream << whitespaces
+                   << _config.glyphs.filler
+                   << " "
+                   << lanes_at(start_line)
                    << "\n";
         }
 
         for (auto line = start_line; line < end_line; ++line) {
-            stream << std::format("{:>{}} ", line + 1, _line_number_width - 1)
-                   << _config.glyphs.line_vertical 
+            stream << std::format("{:>{}} ", line + 1, line_number_width - 1)
+                   << _config.glyphs.line_vertical
                    << " "
                    << lanes_at(line)
-                   << file_group.source()->line(line) 
+                   << file_group.source()->line(line)
                    << '\n';
 
             if (labeled_lines.contains(line)) {
-                 _render_labels(layout, line, stream);
+                 _render_labels(layout, line, line_number_width, stream);
             }
         }
 
         previous_end_line = end_line;
     }
 
-    stream << _whitespaces << _config.glyphs.filler << " \n";
+    stream << whitespaces << _config.glyphs.filler << " \n";
 }
 
 LabelLayout TextRenderer::_create_layout(const FileGroup& file_group) {
@@ -216,7 +196,7 @@ LabelLayout TextRenderer::_create_layout(const FileGroup& file_group) {
         }
 
         // If no lane was found emplace a temporary 0
-        if (lane == lanes.size()) { 
+        if (lane == lanes.size()) {
             lanes.emplace_back(0);
         }
 
@@ -247,7 +227,7 @@ LabelLayout TextRenderer::_create_layout(const FileGroup& file_group) {
  * Such a line leaves a cell upwards if it comes from the row above, and downwards if it is still needed by a label
  * below. Together with the horizontal line of the label, this results in all the corners and crossings.
  */
-void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, std::ostream& stream) const {
+void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, const size_t line_number_width, std::ostream& stream) const {
     std::vector<PlacedLabel> labels;
 
     GlyphRow passing_lanes;
@@ -283,7 +263,7 @@ void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, 
         }
     };
 
-    const auto row_prefix = _whitespaces + _config.glyphs.filler + " ";
+    const auto row_prefix = std::string(line_number_width, ' ') + _config.glyphs.filler + " ";
 
     for (size_t index = 0; index < labels.size(); ++index) {
         const auto& placed = labels[index];
@@ -303,7 +283,7 @@ void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, 
 
             const auto wrapped_padding = row.width() - wrapped_row.width() + ARROW_WIDTH;
             const auto wrapped_prefix = row_prefix + wrapped_row.to_string(_config.glyphs) + std::string(wrapped_padding, ' ');
-            const auto used_width = (_line_number_width + 2) + row.width() + ARROW_WIDTH;
+            const auto used_width = (line_number_width + 2) + row.width() + ARROW_WIDTH;
 
             stream << row_prefix << row.to_string(_config.glyphs) << _config.glyphs.line_horizontal << _config.glyphs.arrow_right << " ";
             render_wrapped_text(placed.label.text(), wrapped_prefix, _available_width(used_width), stream);
@@ -441,7 +421,15 @@ std::vector<std::string> TextRenderer::wrap_text(const std::string& text, const 
             }
 
             const auto space = current_paragraph.substr(space_start, byte_position - space_start);
-            add_chunk(space);
+            if (visual_position + visual_width(space) <= max_width) {
+                current_line += space;
+                visual_position += visual_width(space);
+            } else if (!current_line.empty()) {
+                // The line break replaces the space, otherwise the next line would start with it.
+                lines.push_back(current_line);
+                current_line.clear();
+                visual_position = 0;
+            }
         }
 
         // Add the remaining line to the vector.
@@ -463,6 +451,17 @@ void TextRenderer::render_wrapped_text(const std::string& text, const std::strin
     for (const auto& line : lines | std::views::drop(1)) {
         stream << wrapped_prefix << line << "\n";
     }
+}
+
+void pretty_diagnostics::print(const Report& report, Config config, std::ostream& stream) {
+    // Rendering consists of many small writes, which are slow for an unbuffered stream like std::cerr.
+    std::ostringstream buffer;
+    set_color_enabled(buffer, is_color_enabled(stream) || is_colorable(stream));
+
+    TextRenderer(std::move(config)).render(report, buffer);
+
+    const auto text = buffer.view();
+    stream.write(text.data(), static_cast<std::streamsize>(text.size()));
 }
 
 // BSD 3-Clause License

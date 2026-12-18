@@ -1,4 +1,5 @@
 #include "pretty_diagnostics/report.hpp"
+#include "pretty_diagnostics/renderers/renderer.hpp"
 
 #include <stdexcept>
 

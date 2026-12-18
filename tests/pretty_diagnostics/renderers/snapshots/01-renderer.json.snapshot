@@ -1,0 +1,33 @@
+{
+  "severity": "error",
+  "code": "E1337",
+  "message": "Displaying a brief summary of what happened",
+  "labels": [
+    {
+      "text": "Relevant include to enable the usage of printf",
+      "path": "pretty_diagnostics/renderers/snapshots/01-renderer.c",
+      "start": { "line": 0, "column": 10, "index": 10 },
+      "end": { "line": 0, "column": 17, "index": 17 }
+    },
+    {
+      "text": "This is a new line",
+      "path": "pretty_diagnostics/renderers/snapshots/01-renderer.c",
+      "start": { "line": 1, "column": 0, "index": 19 },
+      "end": { "line": 1, "column": 1, "index": 19 }
+    },
+    {
+      "text": "And this is the function that actually makes the magic happen",
+      "path": "pretty_diagnostics/renderers/snapshots/01-renderer.c",
+      "start": { "line": 3, "column": 4, "index": 37 },
+      "end": { "line": 3, "column": 10, "index": 43 }
+    },
+    {
+      "text": "This is the string that is getting printed to the console",
+      "path": "pretty_diagnostics/renderers/snapshots/01-renderer.c",
+      "start": { "line": 3, "column": 11, "index": 44 },
+      "end": { "line": 3, "column": 27, "index": 60 }
+    }
+  ],
+  "note": "This example showcases every little detail of the library, also with the capability of line wrapping.",
+  "help": "Visit https://github.com/Excse/pretty_diagnostics for more help."
+}

@@ -2,11 +2,12 @@
 
 #include <format>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include "pretty_diagnostics/annotations.hpp"
+#include "pretty_diagnostics/pretty_diagnostics.hpp"
 
 #include "../helpers.hpp"
 
@@ -213,6 +214,13 @@ TEST(Annotations, SupportsFormatSpecs) {
     EXPECT_EQ(labels_of(report), std::vector<std::string>({ "[   ab]" }));
 
     EXPECT_EQ(create_report(FormatSpecs{ 10, 3.14159, { 1, 2 }, std::nullopt, name }).help(), std::nullopt);
+}
+
+TEST(Annotations, CanBePrinted) {
+    auto stream = std::ostringstream();
+    print(Braces{ 5 }, {}, stream);
+
+    EXPECT_EQ(stream.str(), render(create_report(Braces{ 5 })));
 }
 
 // Everything below is checked by the compiler, as a wrong annotation must not compile.

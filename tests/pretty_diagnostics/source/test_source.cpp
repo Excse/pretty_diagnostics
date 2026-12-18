@@ -31,6 +31,22 @@ TEST(Source, FileSourceFailing) {
     EXPECT_THROW((FileSource(file_path)), std::runtime_error);
 }
 
+TEST(Source, CreatedByMakeSource) {
+    const auto source = make_source("Hello\nWorld", "greeting");
+    EXPECT_EQ(source->contents(), "Hello\nWorld");
+    EXPECT_EQ(source->path(), "greeting");
+    EXPECT_EQ(make_source("")->path(), "<memory>");
+}
+
+TEST(Source, CreatedByLoadSource) {
+    const auto path = std::filesystem::path(TEST_PATH) / "helpers.hpp";
+
+    const auto source = load_source(path, TEST_PATH);
+    EXPECT_EQ(source->contents(), FileSource(path, TEST_PATH).contents());
+    EXPECT_EQ(source->path(), "helpers.hpp");
+    EXPECT_ANY_THROW(auto _ = load_source("does/not/exist"));
+}
+
 // BSD 3-Clause License
 //
 // Copyright (c) 2025, Timo Behrend

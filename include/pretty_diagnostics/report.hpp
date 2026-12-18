@@ -123,8 +123,8 @@ public:
      * @param note Optional note for additional context
      * @param help Optional help text with suggestions
      */
-    Report(std::string message, std::optional<std::string> code, Severity severity, MappedFileGroups file_groups, std::optional<std::string> note,
-           std::optional<std::string> help);
+    Report(std::string message, std::optional<std::string> code, Severity severity, MappedFileGroups file_groups,
+           std::optional<std::string> note, std::optional<std::string> help);
 
     /**
      * @brief Renders the report using the provided renderer to the output stream
@@ -188,38 +188,6 @@ private:
     MappedFileGroups _file_groups;
     std::string _message;
     Severity _severity;
-};
-
-/**
- * @brief Interface implemented by renderers that turn reports into output (e.g., text)
- */
-class IReporterRenderer {
-public:
-    virtual ~IReporterRenderer() = default;
-
-    /**
-     * @brief Renders just the severity label (e.g. "error", "warning")
-     *
-     * @param severity Severity to render
-     * @param stream Output stream to write to
-     */
-    virtual void render(const Severity& severity, std::ostream& stream) = 0;
-
-    /**
-     * @brief Renders an entire report
-     *
-     * @param report Report to be rendered
-     * @param stream Output stream to write to
-     */
-    virtual void render(const Report& report, std::ostream& stream) = 0;
-
-    /**
-     * @brief Renders a single file group
-     *
-     * @param file_group File group to render
-     * @param stream Output stream to write to
-     */
-    virtual void render(const FileGroup& file_group, std::ostream& stream) = 0;
 };
 
 /**
