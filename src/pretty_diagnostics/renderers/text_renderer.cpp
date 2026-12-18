@@ -1,5 +1,6 @@
 #include "pretty_diagnostics/renderers/text_renderer.hpp"
 #include "pretty_diagnostics/glyphs.hpp"
+#include "pretty_diagnostics/sink.hpp"
 #include "pretty_diagnostics/utils.hpp"
 
 #include <algorithm>
@@ -454,14 +455,8 @@ void TextRenderer::render_wrapped_text(const std::string& text, const std::strin
 }
 
 void pretty_diagnostics::print(const Report& report, Config config, std::ostream& stream) {
-    // Rendering consists of many small writes, which are slow for an unbuffered stream like std::cerr.
-    std::ostringstream buffer;
-    set_color_enabled(buffer, should_use_color(stream));
-
-    TextRenderer(std::move(config)).render(report, buffer);
-
-    const auto text = buffer.view();
-    stream.write(text.data(), static_cast<std::streamsize>(text.size()));
+    auto renderer = TextRenderer(std::move(config));
+    DiagnosticSink(renderer, stream).report(report);
 }
 
 // BSD 3-Clause License

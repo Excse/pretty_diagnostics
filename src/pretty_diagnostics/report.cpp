@@ -1,5 +1,4 @@
 #include "pretty_diagnostics/report.hpp"
-#include "pretty_diagnostics/renderers/renderer.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -18,10 +17,6 @@ Report::Report(std::string message, std::optional<std::string> code, const Sever
                FileGroups file_groups, std::optional<std::string> note, std::optional<std::string> help) :
     _code(std::move(code)), _note(std::move(note)), _help(std::move(help)),
     _file_groups(std::move(file_groups)), _message(std::move(message)), _severity(severity) {
-}
-
-void Report::render(IReporterRenderer& renderer, std::ostream& stream) const {
-    renderer.render(*this, stream);
 }
 
 Report::Builder& Report::Builder::severity(Severity severity) {

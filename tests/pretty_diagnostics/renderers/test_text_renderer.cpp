@@ -64,8 +64,8 @@ TEST(Renderer, WrappedMessageIgnoresPreviousOutput) {
 
     auto stream = std::ostringstream();
     auto renderer = TextRenderer();
-    report.render(renderer, stream);
-    report.render(renderer, stream);
+    renderer.render(report, stream);
+    renderer.render(report, stream);
 
     EXPECT_EQ(stream.str(), expected + expected);
 }

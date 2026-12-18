@@ -8,6 +8,7 @@
 #include "renderers/renderer.hpp"
 #include "renderers/text_renderer.hpp"
 #include "report.hpp"
+#include "sink.hpp"
 #include "source.hpp"
 #include "span.hpp"
 

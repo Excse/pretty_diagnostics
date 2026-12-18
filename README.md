@@ -22,6 +22,7 @@ and any tool that needs to point to precise locations in text sources and explai
 - [CMake Integration](#cmake-integration)
 - [Example Usage](#example-usage)
 - [Describing Reports with Annotations](#describing-reports-with-annotations)
+- [Reporting Several Problems](#reporting-several-problems)
 - [Other Output Formats](#other-output-formats)
 - [License](#license)
 
@@ -168,6 +169,35 @@ Use `create_report` instead of `print` to get the `Report` itself.
 - A label, a note or a help is left out if its text uses a `std::optional` that is empty. The same applies to the label
   of such a member. The message can't use one, as it always has to exist.
 - A mistake doesn't compile. For example, a wrong name results in `'{nam}' is used, but there is no member with this name`.
+
+## Reporting Several Problems
+
+A `DiagnosticSink` writes all reports with the same renderer to the same stream and counts them. Thus the code that finds a
+problem only needs the sink, and it's easy to decide whether to continue:
+
+```cpp
+TextRenderer renderer;
+DiagnosticSink sink(renderer);
+
+sink.report(UnexpectedChar{ '2', "a binary digit (0 or 1)", { source, 13, 14 } });
+sink.report(Report::Builder().severity(Severity::Warning).message("The file is very long").build());
+
+std::cerr << sink.count(Severity::Warning) << " warnings\n";
+if (sink.has_errors()) return 1;
+```
+
+Every report is written immediately to `std::cerr`, or to another stream with `DiagnosticSink sink(renderer, std::cout)`. Both
+`Severity::Error` and `Severity::Bug` count as errors. The renderer and the stream have to outlive the sink.
+
+A filter can change the severity of a report or ignore it, for example for command line options:
+
+```cpp
+sink.set_filter([](const Report& report) -> std::optional<Severity> {
+    if (report.code() == "W1") return std::nullopt;                     // Ignore it
+    if (report.severity() == Severity::Warning) return Severity::Error; // Treat warnings as errors
+    return report.severity();
+});
+```
 
 ## Other Output Formats
 

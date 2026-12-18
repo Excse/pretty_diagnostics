@@ -1,6 +1,5 @@
 #pragma once
 
-#include <iostream>
 #include <map>
 #include <optional>
 #include <set>
@@ -10,8 +9,6 @@
 #include "label.hpp"
 
 namespace pretty_diagnostics {
-class IReporterRenderer;
-
 /**
  * @brief Indicates the importance of a diagnostic
  */
@@ -125,14 +122,6 @@ public:
      */
     Report(std::string message, std::optional<std::string> code, Severity severity, FileGroups file_groups,
            std::optional<std::string> note, std::optional<std::string> help);
-
-    /**
-     * @brief Renders the report using the provided renderer to the output stream
-     *
-     * @param renderer Renderer implementation
-     * @param stream Output stream to write to (defaults to std::cout)
-     */
-    void render(IReporterRenderer& renderer, std::ostream& stream = std::cout) const;
 
     /**
      * @brief Returns the file groups, in the order in which their first labels were added

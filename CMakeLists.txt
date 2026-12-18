@@ -34,6 +34,7 @@ include(FetchContent)              # For downloading and using external dependen
 add_library(${PROJECT_NAME}
         src/pretty_diagnostics/source.cpp
         src/pretty_diagnostics/report.cpp
+        src/pretty_diagnostics/sink.cpp
         src/pretty_diagnostics/renderers/text_renderer.cpp
         src/pretty_diagnostics/renderers/json_renderer.cpp
         src/pretty_diagnostics/span.cpp
@@ -64,6 +65,7 @@ target_sources(${PROJECT_NAME}
         FILES
         include/pretty_diagnostics/source.hpp
         include/pretty_diagnostics/report.hpp
+        include/pretty_diagnostics/sink.hpp
         include/pretty_diagnostics/renderers/renderer.hpp
         include/pretty_diagnostics/renderers/text_renderer.hpp
         include/pretty_diagnostics/renderers/json_renderer.hpp
