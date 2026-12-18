@@ -259,6 +259,7 @@ constexpr bool CAN_BE_EMPTY = !std::is_same_v<ValueType<Type>, std::remove_cvref
  */
 struct TextPart {
     const char* literal;
+    const char* format;
     std::meta::info member;
 };
 
@@ -336,9 +337,36 @@ consteval std::meta::info find_member(const std::string& name, const std::meta::
 }
 
 /**
+ * @brief Checks a format for the value of a member, which only compiles if the format is correct
+ *
+ * The format is copied for the same reason as the text in `parse_text`.
+ *
+ * @tparam Type Type of the member
+ * @param format Format of the value, like `{:#04x}`
+ *
+ * @return Always true
+ */
+template <typename Type>
+consteval bool check_format(const char* format) {
+    const std::string copy(std::from_range, std::string_view(format));
+    [[maybe_unused]] const std::format_string<const ValueType<Type>&> checked(copy);
+    return true;
+}
+
+/**
+ * @brief True if the value of a member can be formatted with the format
+ *
+ * @tparam Type Type of the member
+ * @tparam Format Format of the value, like `{:#04x}`
+ */
+template <typename Type, const char* Format>
+constexpr bool IS_VALID_FORMAT = requires { typename std::bool_constant<check_format<Type>(Format)>; };
+
+/**
  * @brief Splits a text into its literals and the members that are used between them
  *
- * A member is used with `{name}`, while `{{` and `}}` are a single brace in the literal.
+ * A member is used with `{name}`, or with `{name:spec}` to format its value like `std::format` does with `{:spec}`. `{{`
+ * and `}}` are a single brace in the literal.
  *
  * The text is copied into a `std::string` first, as GCC can't evaluate most functions of a `std::string_view` at compile
  * time if the undefined behavior sanitizer is used.
@@ -348,7 +376,7 @@ consteval std::meta::info find_member(const std::string& name, const std::meta::
  *
  * @return Parts of the text, where only the last one has no member
  *
- * @throws std::meta::exception If a brace has no counterpart, or if a member can't be used
+ * @throws std::meta::exception If a brace has no counterpart, or if a member or its format can't be used
  */
 consteval std::vector<TextPart> parse_text(const std::string_view text, const std::meta::info type) {
     std::vector<TextPart> parts;
@@ -377,13 +405,22 @@ consteval std::vector<TextPart> parse_text(const std::string_view text, const st
             throw std::meta::exception("A '{' is never closed, use '{{' to print a brace", type);
         }
 
-        parts.push_back({ std::define_static_string(literal), find_member(copy.substr(index + 1, end - index - 1), type) });
+        const auto field = copy.substr(index + 1, end - index - 1);
+        const auto name_size = std::min(field.find(':'), field.size());
+        const auto member = find_member(field.substr(0, name_size), type);
+
+        const auto* format = std::define_static_string("{" + field.substr(name_size) + "}");
+        if (!extract<bool>(substitute(^^IS_VALID_FORMAT, { type_of(member), std::meta::reflect_constant(format) }))) {
+            throw std::meta::exception("The format of '{" + field + "}' is wrong for the type of this member", member);
+        }
+
+        parts.push_back({ std::define_static_string(literal), format, member });
         literal.clear();
 
         index = end + 1;
     }
 
-    parts.push_back({ std::define_static_string(literal), std::meta::info() });
+    parts.push_back({ std::define_static_string(literal), nullptr, std::meta::info() });
     return parts;
 }
 
@@ -450,7 +487,9 @@ constexpr auto TEXT_PARTS = [] consteval {
 }();
 
 /**
- * @brief Replaces every `{name}` in a text with the value of the member
+ * @brief Replaces every `{name}` and `{name:spec}` in a text with the formatted value of the member
+ *
+ * The formats are already checked by `parse_text`, so `std::vformat` can't throw because of a wrong one.
  *
  * @tparam Text Text of the annotation
  * @tparam Type Type of the struct
@@ -472,7 +511,8 @@ std::optional<std::string> fill_text(const Type& values) {
                 return std::nullopt;
             }
 
-            result += std::format("{}", *value);
+            constexpr auto format = part.format;
+            result += std::vformat(format, std::make_format_args(*value));
         }
     }
 

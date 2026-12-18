@@ -85,6 +85,16 @@ struct [[=info("Running {version}")]] CustomFormat {
     Version version;
 };
 
+struct [[=error("Byte {byte:#04x} is {ratio:.2f}"), =note("{version:>6}"), =help("Offset {offset:+}")]] FormatSpecs {
+    int byte;
+    double ratio;
+    Version version;
+    std::optional<int> offset;
+
+    [[=label("[{name:>5}]")]]
+    Spanned<std::string> name;
+};
+
 static std::vector<std::string> labels_of(const Report& report) {
     std::vector<std::string> labels;
     for (const auto& [source, file_group] : report.file_groups()) {
@@ -193,6 +203,18 @@ TEST(Annotations, UsesCustomFormatters) {
     EXPECT_EQ(create_report(CustomFormat{ { 1, 2 } }).message(), "Running v1.2");
 }
 
+TEST(Annotations, SupportsFormatSpecs) {
+    const auto name = Spanned<std::string>{ "ab", { source_of("ab"), 0, 2 } };
+
+    const auto report = create_report(FormatSpecs{ 10, 3.14159, { 1, 2 }, 5, name });
+    EXPECT_EQ(report.message(), "Byte 0x0a is 3.14");
+    EXPECT_EQ(report.note(), "  v1.2");
+    EXPECT_EQ(report.help(), "Offset +5");
+    EXPECT_EQ(labels_of(report), std::vector<std::string>({ "[   ab]" }));
+
+    EXPECT_EQ(create_report(FormatSpecs{ 10, 3.14159, { 1, 2 }, std::nullopt, name }).help(), std::nullopt);
+}
+
 // Everything below is checked by the compiler, as a wrong annotation must not compile.
 
 static_assert(AnnotatedReport<UnexpectedChar>);
@@ -216,6 +238,9 @@ struct [[=error("The {span}")]] NotFormattable { Span span; };
 struct [[=error("The {name}")]] NotFormattableSpanned { Spanned<Span> name; };
 struct [[=error("Maybe {name}")]] MaybeEmpty { std::optional<int> name; };
 struct [[=error("First"), =error("Second")]] TwoMessages { };
+struct [[=error("The {name:d}")]] WrongFormat { std::string name; };
+struct [[=error("The {name:{width}}")]] NestedFormat { int name, width; };
+struct [[=error("The {nam:d}")]] WrongNameWithFormat { int name; };
 struct [[=error("Message")]] WrongLabel { [[=label("Label")]] int name; };
 struct [[=error("Message")]] WrongNameInLabel { [[=label("Label {nam}")]] Span span; };
 struct [[=error("Message"), =label("Label")]] LabelWithoutSpan { };
@@ -237,6 +262,9 @@ static_assert(mistake_in(^^NotOpened) == "A '}' is never opened, use '}}' to pri
 static_assert(mistake_in(^^NotFormattable) == "The member 'span' can't be used in a text, as its type has no std::formatter");
 static_assert(mistake_in(^^NotFormattableSpanned) == "The member 'name' can't be used in a text, as its type has no std::formatter");
 static_assert(mistake_in(^^MaybeEmpty) == "The member 'name' can be empty, so it can't be used in the message");
+static_assert(mistake_in(^^WrongFormat) == "The format of '{name:d}' is wrong for the type of this member");
+static_assert(mistake_in(^^NestedFormat) == "The format of '{name:{width}' is wrong for the type of this member");
+static_assert(mistake_in(^^WrongNameWithFormat) == "'{nam}' is used, but there is no member with this name");
 static_assert(mistake_in(^^TwoMessages) == "There can only be one ReportHeader for 'TwoMessages'");
 static_assert(mistake_in(^^WrongLabel) == "The label of 'name' needs a Span, a Spanned or a std::optional of them");
 static_assert(mistake_in(^^WrongNameInLabel) == "'{nam}' is used, but there is no member with this name");
