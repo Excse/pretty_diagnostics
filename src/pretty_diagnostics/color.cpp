@@ -11,6 +11,10 @@
 using namespace pretty_diagnostics::color;
 using namespace pretty_diagnostics;
 
+constexpr long COLOR_UNSET = 0;
+constexpr long COLOR_ENABLED = 1;
+constexpr long COLOR_DISABLED = 2;
+
 std::ostream& color::operator<<(std::ostream& os, Code code) {
     if (is_color_enabled(os)) {
         os << "\033[" << static_cast<int>(code) << "m";
@@ -35,21 +39,16 @@ int color::color_enabled_index() {
     return COLOR_INDEX;
 }
 
-// A stream starts with 0, so this has to be the state in which nobody decided about the colors yet.
-namespace {
-enum ColorState : long { Unset = 0, Enabled = 1, Disabled = 2 };
-}
-
 void color::set_color_enabled(std::ostream& os, const bool enabled) {
-    os.iword(color_enabled_index()) = enabled ? Enabled : Disabled;
+    os.iword(color_enabled_index()) = enabled ? COLOR_ENABLED : COLOR_DISABLED;
 }
 
 bool color::is_color_enabled(std::ostream& os) {
-    return os.iword(color_enabled_index()) == Enabled;
+    return os.iword(color_enabled_index()) == COLOR_ENABLED;
 }
 
 bool color::should_use_color(std::ostream& os) {
-    return os.iword(color_enabled_index()) == Unset ? is_colorable(os) : is_color_enabled(os);
+    return os.iword(color_enabled_index()) == COLOR_UNSET ? is_colorable(os) : is_color_enabled(os);
 }
 
 bool color::is_colorable(const std::ostream& os) {
