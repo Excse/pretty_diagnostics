@@ -31,17 +31,21 @@ jobs:
       - name: Install Quom
         run: pipx install quom==4.1.0
 
-      - name: Generate
+      - name: Check that the header is up to date
         run: |
-          mkdir single_header
-          quom include/pretty_diagnostics/single.hpp single_header/pretty_diagnostics.hpp \
-            --stitch "~> stitch <~"                                                       \
-            --include_directory include                                                   \
-            --source_directory src/pretty_diagnostics                                     \
+          quom include/pretty_diagnostics/single.hpp single_include/pretty_diagnostics.hpp \
+            --stitch "~> stitch <~"                                                        \
+            --include_directory include                                                    \
+            --source_directory src/pretty_diagnostics                                      \
             --source_directory src/pretty_diagnostics/renderers
 
+          if ! git diff --exit-code --stat -- single_include; then
+            echo "::error::The single header is outdated, generate it again with the command from the README"
+            exit 1
+          fi
+
       - name: Test
-        working-directory: single_header
+        working-directory: ${{ runner.temp }}
         run: |
           cat > implementation.cpp <<'EOF'
           #define PRETTY_DIAGNOSTICS_IMPLEMENTATION
@@ -68,11 +72,5 @@ jobs:
           }
           EOF
 
-          "$CXX" $CXXFLAGS implementation.cpp main.cpp -o example
+          "$CXX" $CXXFLAGS -I "$GITHUB_WORKSPACE/single_include" implementation.cpp main.cpp -o example
           ./example
-
-      - name: Upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: single-header
-          path: single_header/pretty_diagnostics.hpp

@@ -91,19 +91,14 @@ FetchContent_MakeAvailable(pretty_diagnostics)
 
 ### Option C: Single header
 
-The entire library can be merged into one file with [Quom](https://github.com/Viatorus/quom), for example to use it without
-CMake. It needs Python 3.11 or newer:
+The entire library is also available as one file, which can be used without CMake. Copy
+[`single_include/pretty_diagnostics.hpp`](single_include/pretty_diagnostics.hpp) into your project, or download it:
 
 ```sh
-pipx install quom
-quom include/pretty_diagnostics/single.hpp pretty_diagnostics.hpp \
-     --stitch "~> stitch <~"                                      \
-     --include_directory include                                  \
-     --source_directory src/pretty_diagnostics                    \
-     --source_directory src/pretty_diagnostics/renderers
+curl -LO https://raw.githubusercontent.com/Excse/pretty_diagnostics/main/single_include/pretty_diagnostics.hpp
 ```
 
-Copy the generated `pretty_diagnostics.hpp` into your project, and add a source file that contains only the implementation:
+Then add a source file that contains only the implementation:
 
 ```cpp
 #define PRETTY_DIAGNOSTICS_IMPLEMENTATION
@@ -112,6 +107,18 @@ Copy the generated `pretty_diagnostics.hpp` into your project, and add a source 
 
 All other files include the header without the definition. Every file that includes it has to be compiled with
 `-std=c++26 -freflection`.
+
+The header is generated with [Quom](https://github.com/Viatorus/quom), which needs Python 3.11 or newer. After every change
+in `include` or `src`, it has to be generated again:
+
+```sh
+pipx install quom==4.1.0
+quom include/pretty_diagnostics/single.hpp single_include/pretty_diagnostics.hpp \
+     --stitch "~> stitch <~"                                                     \
+     --include_directory include                                                 \
+     --source_directory src/pretty_diagnostics                                   \
+     --source_directory src/pretty_diagnostics/renderers
+```
 
 ## CMake Integration
 
