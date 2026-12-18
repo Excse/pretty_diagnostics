@@ -28,6 +28,10 @@
       "end": { "line": 3, "column": 27, "index": 60 }
     }
   ],
-  "note": "This example showcases every little detail of the library, also with the capability of line wrapping.",
-  "help": "Visit https://github.com/Excse/pretty_diagnostics for more help."
+  "notes": [
+    "This example showcases every little detail of the library, also with the capability of line wrapping."
+  ],
+  "helps": [
+    "Visit https://github.com/Excse/pretty_diagnostics for more help."
+  ]
 }

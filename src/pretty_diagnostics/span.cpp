@@ -24,11 +24,15 @@ Span::Span(const std::shared_ptr<Source>& source,
 }
 
 Span Span::join(const Span& other) const {
+    if (_source != other._source) {
+        throw std::runtime_error("Span::join(): the spans belong to different sources");
+    }
+
     return { _source, std::min(_start, other._start), std::max(_end, other._end) };
 }
 
 bool Span::intersects(const Span& other) const {
-    return _start.index() <= other._end.index() && _end.index() > other._start.index();
+    return _source == other._source && _start < other._end && other._start < _end;
 }
 
 std::string Span::substr() const {

@@ -10,9 +10,9 @@ namespace pretty_diagnostics {
  *
  * A renderer isn't bound to a report, so it can be used for any number of them
  */
-class IReporterRenderer {
+class IReportRenderer {
 public:
-    virtual ~IReporterRenderer() = default;
+    virtual ~IReportRenderer() = default;
 
     /**
      * @brief Renders an entire report

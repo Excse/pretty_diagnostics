@@ -30,7 +30,7 @@ public:
      * @param renderer Renderer for all reports, which has to outlive the sink
      * @param stream Output stream to write to, which has to outlive the sink (defaults to std::cerr)
      */
-    explicit DiagnosticSink(IReporterRenderer& renderer, std::ostream& stream = std::cerr);
+    explicit DiagnosticSink(IReportRenderer& renderer, std::ostream& stream = std::cerr);
 
     DiagnosticSink(const DiagnosticSink&) = delete;
 
@@ -85,7 +85,7 @@ private:
 private:
     std::map<Severity, size_t> _counts;
     Filter _filter;
-    IReporterRenderer& _renderer;
+    IReportRenderer& _renderer;
     std::ostream& _stream;
 };
 } // namespace pretty_diagnostics

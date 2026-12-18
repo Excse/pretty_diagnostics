@@ -57,6 +57,17 @@ TEST(Renderer, NoteWithoutLabelsIsClosed) {
     EXPECT_EQ(render(report), "error: The file is missing\n   │ Note: It was never there\n   ╯\n");
 }
 
+TEST(Renderer, SeveralNotesAndHelps) {
+    const auto report = Report::Builder().message("Message").help("First help").note("First note").note("Second note").help("Second help").build();
+
+    EXPECT_EQ(render(report), "error: Message\n"
+                              "   │ Note: First note\n"
+                              "   │ Note: Second note\n"
+                              "   │ Help: First help\n"
+                              "   │ Help: Second help\n"
+                              "   ╯\n");
+}
+
 // The wrapped lines start below the message, no matter what was written to the stream before.
 TEST(Renderer, WrappedMessageIgnoresPreviousOutput) {
     const auto report = Report::Builder().severity(Severity::Info).message(std::string(74, 'A') + " B").build();

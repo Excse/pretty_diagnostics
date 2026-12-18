@@ -34,6 +34,8 @@ TEST(Report, BuilderCorrect) {
     ASSERT_EQ(report.severity(), severity);
     ASSERT_EQ(report.message(), message);
     ASSERT_EQ(report.code(), code);
+    ASSERT_EQ(report.notes().size(), 2);
+    ASSERT_TRUE(report.helps().empty());
 
     ASSERT_EQ(report.file_groups().size(), 1);
     const auto& file_group = report.file_groups().front();

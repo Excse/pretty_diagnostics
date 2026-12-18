@@ -6,7 +6,7 @@
 
 using namespace pretty_diagnostics;
 
-DiagnosticSink::DiagnosticSink(IReporterRenderer& renderer, std::ostream& stream) 
+DiagnosticSink::DiagnosticSink(IReportRenderer& renderer, std::ostream& stream) 
     : _renderer(renderer), _stream(stream) {
 }
 
@@ -25,7 +25,7 @@ void DiagnosticSink::report(const Report& report) {
     if (severity.value() == report.severity()) {
         _write(report);
     } else {
-        _write(Report(report.message(), report.code(), severity.value(), report.file_groups(), report.note(), report.help()));
+        _write(Report(report.message(), report.code(), severity.value(), report.file_groups(), report.notes(), report.helps()));
     }
 }
 

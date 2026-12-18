@@ -58,6 +58,10 @@
       "end": { "line": 3, "column": 27, "index": 60 }
     }
   ],
-  "note": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer.",
-  "help": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer."
+  "notes": [
+    "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer."
+  ],
+  "helps": [
+    "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer."
+  ]
 }

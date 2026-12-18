@@ -117,11 +117,11 @@ public:
      * @param code Optional error code or identifier
      * @param severity Diagnostic severity
      * @param file_groups File groups in the order in which they are shown, with one for each source
-     * @param note Optional note for additional context
-     * @param help Optional help text with suggestions
+     * @param notes Notes with additional context
+     * @param helps Help texts with suggestions
      */
     Report(std::string message, std::optional<std::string> code, Severity severity, FileGroups file_groups,
-           std::optional<std::string> note, std::optional<std::string> help);
+           std::vector<std::string> notes, std::vector<std::string> helps);
 
     /**
      * @brief Returns the file groups, in the order in which their first labels were added
@@ -152,18 +152,18 @@ public:
     [[nodiscard]] const std::string& message() const { return _message; }
 
     /**
-     * @brief Returns an optional note with additional context
+     * @brief Returns the notes with additional context, in the order in which they were added
      *
-     * @return Optional note string
+     * @return Reference to the notes
      */
-    [[nodiscard]] const std::optional<std::string>& note() const { return _note; }
+    [[nodiscard]] const std::vector<std::string>& notes() const { return _notes; }
 
     /**
-     * @brief Returns optional help text with suggestions
+     * @brief Returns the help texts with suggestions, in the order in which they were added
      *
-     * @return Optional help string
+     * @return Reference to the help texts
      */
-    [[nodiscard]] const std::optional<std::string>& help() const { return _help; }
+    [[nodiscard]] const std::vector<std::string>& helps() const { return _helps; }
 
     /**
      * @brief Returns an optional error code or identifier
@@ -173,7 +173,8 @@ public:
     [[nodiscard]] const std::optional<std::string>& code() const { return _code; }
 
 private:
-    std::optional<std::string> _code, _note, _help;
+    std::vector<std::string> _notes, _helps;
+    std::optional<std::string> _code;
     FileGroups _file_groups;
     std::string _message;
     Severity _severity;
@@ -226,7 +227,7 @@ public:
     Builder& label(std::string text, Span span);
 
     /**
-     * @brief Sets an optional note
+     * @brief Adds a note, where a report can have several of them
      *
      * @param note Note text
      *
@@ -235,7 +236,7 @@ public:
     Builder& note(std::string note);
 
     /**
-     * @brief Sets optional help text
+     * @brief Adds a help text, where a report can have several of them
      *
      * @param help Help text
      *
@@ -252,7 +253,8 @@ public:
     [[nodiscard]] Report build() const;
 
 private:
-    std::optional<std::string> _message, _note, _help, _code;
+    std::optional<std::string> _message, _code;
+    std::vector<std::string> _notes, _helps;
     std::optional<Severity> _severity;
     FileGroups _file_groups;
 };

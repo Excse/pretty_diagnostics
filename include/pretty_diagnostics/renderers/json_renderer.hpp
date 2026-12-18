@@ -10,7 +10,7 @@ namespace pretty_diagnostics {
 /**
  * @brief Renders every `Report` as a JSON object, either on a single line or with an indentation
  *
- * The object always has the same fields, where `code`, `note` and `help` are null if the report doesn't have them:
+ * The object always has the same fields, where `code` is null and the lists are empty if the report doesn't have them:
  *
  * @code{.json}
  * {
@@ -25,8 +25,8 @@ namespace pretty_diagnostics {
  *       "end": { "line": 0, "column": 14, "index": 14 }
  *     }
  *   ],
- *   "note": null,
- *   "help": null
+ *   "notes": [],
+ *   "helps": []
  * }
  * @endcode
  *
@@ -35,7 +35,7 @@ namespace pretty_diagnostics {
  *
  * The severity is `bug`, `error`, `warning`, `info` or `unknown`. Bytes that aren't valid UTF-8 are replaced by U+FFFD.
  */
-class JsonRenderer final : public IReporterRenderer {
+class JsonRenderer final : public IReportRenderer {
 public:
     /**
      * @brief Creates a renderer, which can be used for any number of reports

@@ -66,7 +66,9 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
     render_wrapped_text(report.message(), message_wrapped_prefix, _available_width(message_wrapped_padding), stream);
 
     // Without any further details there is nothing that has to be closed.
-    if (file_groups.empty() && !report.note().has_value() && !report.help().has_value()) return;
+    if (file_groups.empty() && report.notes().empty() && report.helps().empty()) {
+        return;
+    }
 
     for (auto it = file_groups.begin(); it != file_groups.end(); ++it) {
         const auto& file_group = *it;
@@ -86,18 +88,16 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
         _render_file_group(file_group, line_number_width, stream);
     }
 
-    const auto render_section = [&](const std::string& title, const std::optional<std::string>& text) {
-        if (!text.has_value()) return;
-
+    const auto render_section = [&](const std::string& title, const std::string& text) {
         const auto prefix = whitespaces + _config.glyphs.line_vertical + " ";
         const auto wrapped_prefix = prefix + std::string(title.size(), ' ');
 
         stream << prefix << title;
-        render_wrapped_text(text.value(), wrapped_prefix, _available_width(visual_width(wrapped_prefix)), stream);
+        render_wrapped_text(text, wrapped_prefix, _available_width(visual_width(wrapped_prefix)), stream);
     };
 
-    render_section("Note: ", report.note());
-    render_section("Help: ", report.help());
+    for (const auto& note : report.notes()) render_section("Note: ", note);
+    for (const auto& help : report.helps()) render_section("Help: ", help);
 
     stream << whitespaces << _config.glyphs.corner_bottom_right << "\n";
 }

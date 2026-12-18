@@ -96,6 +96,8 @@ struct [[=error("Byte {byte:#04x} is {ratio:.2f}"), =note("{version:>6}"), =help
     Spanned<std::string> name;
 };
 
+using Texts = std::vector<std::string>;
+
 static std::vector<std::string> labels_of(const Report& report) {
     std::vector<std::string> labels;
     for (const auto& file_group : report.file_groups()) {
@@ -128,22 +130,22 @@ TEST(Annotations, SupportsSeveralLabelsWithNoteAndHelp) {
     EXPECT_EQ(report.code(), "W0001");
     EXPECT_EQ(report.message(), "The variable 'a' is defined 2 times");
     EXPECT_EQ(labels_of(report), std::vector<std::string>({ "This is the first definition", "'a' is defined again" }));
-    EXPECT_EQ(report.note(), "Every variable needs its own name");
-    EXPECT_EQ(report.help(), "Rename 'a'");
+    EXPECT_EQ(report.notes(), Texts({ "Every variable needs its own name" }));
+    EXPECT_EQ(report.helps(), Texts({ "Rename 'a'" }));
 }
 
 TEST(Annotations, SkipsEmptyOptionals) {
     const auto report = create_report(UnreadableFile{ });
 
     EXPECT_EQ(report.message(), "The file can't be read");
-    EXPECT_EQ(report.note(), std::nullopt);
+    EXPECT_EQ(report.notes(), Texts());
     EXPECT_TRUE(report.file_groups().empty());
 }
 
 TEST(Annotations, UsesTheValueOfOptionals) {
     const auto report = create_report(UnreadableFile{ "No permission", Span(source_of("include a"), 8, 9) });
 
-    EXPECT_EQ(report.note(), "The system says: No permission");
+    EXPECT_EQ(report.notes(), Texts({ "The system says: No permission" }));
     EXPECT_EQ(labels_of(report), std::vector<std::string>({ "It's included here" }));
 }
 
@@ -152,17 +154,17 @@ TEST(Annotations, SkipsTextsThatUseEmptyOptionals) {
 
     const auto empty = create_report(WrongNumber{ .span = span });
     EXPECT_EQ(empty.message(), "The number is wrong");
-    EXPECT_EQ(empty.note(), std::nullopt);
-    EXPECT_EQ(empty.help(), std::nullopt);
+    EXPECT_EQ(empty.notes(), Texts());
+    EXPECT_EQ(empty.helps(), Texts());
     EXPECT_TRUE(labels_of(empty).empty());
 
     const auto partial = create_report(WrongNumber{ .span = span, .range = "0 to 255" });
-    EXPECT_EQ(partial.note(), "The range is 0 to 255");
-    EXPECT_EQ(partial.help(), std::nullopt);
+    EXPECT_EQ(partial.notes(), Texts({ "The range is 0 to 255" }));
+    EXPECT_EQ(partial.helps(), Texts());
 
     const auto full = create_report(WrongNumber{ span, "0 to 255", 255, 200 });
-    EXPECT_EQ(full.note(), "The range is 0 to 255");
-    EXPECT_EQ(full.help(), "Use 255 instead");
+    EXPECT_EQ(full.notes(), Texts({ "The range is 0 to 255" }));
+    EXPECT_EQ(full.helps(), Texts({ "Use 255 instead" }));
     EXPECT_EQ(labels_of(full), std::vector<std::string>({ "This is larger than 200" }));
 }
 
@@ -209,11 +211,26 @@ TEST(Annotations, SupportsFormatSpecs) {
 
     const auto report = create_report(FormatSpecs{ 10, 3.14159, { 1, 2 }, 5, name });
     EXPECT_EQ(report.message(), "Byte 0x0a is 3.14");
-    EXPECT_EQ(report.note(), "  v1.2");
-    EXPECT_EQ(report.help(), "Offset +5");
+    EXPECT_EQ(report.notes(), Texts({ "  v1.2" }));
+    EXPECT_EQ(report.helps(), Texts({ "Offset +5" }));
     EXPECT_EQ(labels_of(report), std::vector<std::string>({ "[   ab]" }));
 
-    EXPECT_EQ(create_report(FormatSpecs{ 10, 3.14159, { 1, 2 }, std::nullopt, name }).help(), std::nullopt);
+    EXPECT_EQ(create_report(FormatSpecs{ 10, 3.14159, { 1, 2 }, std::nullopt, name }).helps(), Texts());
+}
+
+struct [[=error("Message"), =note("First {a}"), =help("Help {a}"), =note("Second {b}"), =note("Third {a}"), =help("Help {b}")]] SeveralNotes {
+    int a;
+    std::optional<int> b;
+};
+
+TEST(Annotations, SupportsSeveralNotesAndHelps) {
+    const auto full = create_report(SeveralNotes{ 1, 2 });
+    EXPECT_EQ(full.notes(), Texts({ "First 1", "Second 2", "Third 1" }));
+    EXPECT_EQ(full.helps(), Texts({ "Help 1", "Help 2" }));
+
+    const auto partial = create_report(SeveralNotes{ 1, std::nullopt });
+    EXPECT_EQ(partial.notes(), Texts({ "First 1", "Third 1" }));
+    EXPECT_EQ(partial.helps(), Texts({ "Help 1" }));
 }
 
 TEST(Annotations, CanBePrinted) {
@@ -253,8 +270,8 @@ struct [[=error("Message")]] WrongLabel { [[=label("Label")]] int name; };
 struct [[=error("Message")]] WrongNameInLabel { [[=label("Label {nam}")]] Span span; };
 struct [[=error("Message"), =label("Label")]] LabelWithoutSpan { };
 struct [[=error("Message")]] TwoLabels { [[=label("First"), =label("Second")]] Span span; };
-struct [[=error("Message"), =note("First"), =note("Second")]] TwoNotes { };
-struct [[=error("Message"), =help("First"), =help("Second")]] TwoHelps { };
+struct [[=error("Message"), =note("{name}"), =note("{nam}")]] WrongSecondNote { int name; };
+struct [[=error("Message"), =help("{name}"), =help("{nam}")]] WrongSecondHelp { int name; };
 struct [[=error("Message")]] HeaderOfMember { [[=warning("Warning")]] int name; };
 struct [[=error("Message")]] NoteOfMember { [[=note("Note")]] int name; };
 struct [[=error("Message")]] HelpOfMember { [[=help("Help")]] int name; };
@@ -278,8 +295,8 @@ static_assert(mistake_in(^^WrongLabel) == "The label of 'name' needs a Span, a S
 static_assert(mistake_in(^^WrongNameInLabel) == "'{nam}' is used, but there is no member with this name");
 static_assert(mistake_in(^^LabelWithoutSpan) == "A label belongs to a member, as it needs a Span");
 static_assert(mistake_in(^^TwoLabels) == "There can only be one LabelText for 'span'");
-static_assert(mistake_in(^^TwoNotes) == "There can only be one NoteText for 'TwoNotes'");
-static_assert(mistake_in(^^TwoHelps) == "There can only be one HelpText for 'TwoHelps'");
+static_assert(mistake_in(^^WrongSecondNote) == "'{nam}' is used, but there is no member with this name");
+static_assert(mistake_in(^^WrongSecondHelp) == "'{nam}' is used, but there is no member with this name");
 static_assert(mistake_in(^^HeaderOfMember) == "Only a label belongs to a member, the other annotations belong to the struct");
 static_assert(mistake_in(^^NoteOfMember) == "Only a label belongs to a member, the other annotations belong to the struct");
 static_assert(mistake_in(^^HelpOfMember) == "Only a label belongs to a member, the other annotations belong to the struct");

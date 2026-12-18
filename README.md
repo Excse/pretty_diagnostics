@@ -160,7 +160,7 @@ Use `create_report` instead of `print` to get the `Report` itself.
 |-------------------------------------|------------------------------|-----------------------------------------------------------|
 | `bug`, `error`, `warning` or `info` | the struct                   | Severity and message, optionally with a code in front     |
 | `label`                             | a `Span` or `Spanned` member | Label at this span                                        |
-| `note` and `help`                   | the struct                   | Note and help below the source, each of them at most once |
+| `note` and `help`                   | the struct                   | Note and help below the source, also several of them      |
 
 - `{name}` inserts the value of a member, which can have any type with a `std::formatter`. Use `{{` and `}}` to print a brace.
 - `{name:spec}` formats the value like `std::format` does with `{:spec}`, for example `{byte:#04x}` or `{ratio:.2f}`. Nested
@@ -210,7 +210,7 @@ json.render(report, std::cout);
 ```
 
 ```json
-{"severity":"error","code":"E1002","message":"Unexpected character '2'","labels":[{"text":"Expected a binary digit (0 or 1)","path":"example","start":{"line":0,"column":13,"index":13},"end":{"line":0,"column":14,"index":14}}],"note":null,"help":null}
+{"severity":"error","code":"E1002","message":"Unexpected character '2'","labels":[{"text":"Expected a binary digit (0 or 1)","path":"example","start":{"line":0,"column":13,"index":13},"end":{"line":0,"column":14,"index":14}}],"notes":[],"helps":[]}
 ```
 
 Use `JsonRenderer json(2)` to get an indented object over several lines instead, which is easier to read.
@@ -218,10 +218,10 @@ Use `JsonRenderer json(2)` to get an indented object over several lines instead,
 Lines, columns and indices are 0-based, and the end is exclusive. The column is the visual one, while the index is the exact
 byte in the source.
 
-Implement `IReporterRenderer` to support another format. A renderer can be used for any number of reports:
+Implement `IReportRenderer` to support another format. A renderer can be used for any number of reports:
 
 ```cpp
-class MyRenderer final : public IReporterRenderer {
+class MyRenderer final : public IReportRenderer {
 public:
     void render(const Report& report, std::ostream& stream) override {
         stream << report.message() << "\n";

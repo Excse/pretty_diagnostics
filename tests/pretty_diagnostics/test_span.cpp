@@ -56,6 +56,35 @@ TEST(Span, InvalidRange) {
     ASSERT_THROW(Span(file_source, 16, 0), std::runtime_error);
 }
 
+TEST(Span, Join) {
+    const auto source = make_source("foo bar");
+    const auto first = Span(source, 0, 3), second = Span(source, 4, 7);
+
+    EXPECT_EQ(first.join(second), Span(source, 0, 7));
+    EXPECT_EQ(second.join(first), Span(source, 0, 7));
+    EXPECT_THROW((void) first.join(Span(make_source("foo bar"), 4, 7)), std::runtime_error);
+}
+
+TEST(Span, Intersects) {
+    const auto source = make_source("foo bar");
+
+    // The order must not matter.
+    const auto intersects = [&](const Span& lhs, const Span& rhs) {
+        EXPECT_EQ(lhs.intersects(rhs), rhs.intersects(lhs));
+        return lhs.intersects(rhs);
+    };
+
+    EXPECT_TRUE(intersects({ source, 0, 3 }, { source, 2, 5 }));
+    EXPECT_TRUE(intersects({ source, 0, 5 }, { source, 1, 2 }));
+    EXPECT_TRUE(intersects({ source, 0, 3 }, { source, 0, 3 }));
+    EXPECT_TRUE(intersects({ source, 0, 3 }, { source, 1, 1 }));
+
+    EXPECT_FALSE(intersects({ source, 0, 3 }, { source, 3, 5 }));
+    EXPECT_FALSE(intersects({ source, 0, 3 }, { source, 4, 5 }));
+    EXPECT_FALSE(intersects({ source, 0, 3 }, { source, 3, 3 }));
+    EXPECT_FALSE(intersects({ source, 0, 3 }, { make_source("foo bar"), 0, 3 }));
+}
+
 // BSD 3-Clause License
 //
 // Copyright (c) 2025, Timo Behrend

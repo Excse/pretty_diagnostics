@@ -82,9 +82,9 @@ struct LabelLayout {
  * bottom     ╶─┤    ╯
  * @endcode
  *
- * A report without labels, note and help is only the header.
+ * A report can have several notes and helps. Without any of them and without labels, it's only the header.
  */
-class TextRenderer final : public IReporterRenderer {
+class TextRenderer final : public IReportRenderer {
 public:
     /**
      * @brief Creates a renderer, which can be used for any number of reports

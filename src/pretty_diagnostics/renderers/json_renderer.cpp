@@ -88,6 +88,15 @@ static std::string enclose(const char open, const std::vector<std::string>& elem
     return result;
 }
 
+static std::string to_json(const std::vector<std::string>& texts, const size_t indent, const size_t depth) {
+    std::vector<std::string> elements;
+    for (const auto& text : texts) {
+        elements.push_back(to_json(text));
+    }
+
+    return enclose('[', elements, ']', indent, depth);
+}
+
 static std::string to_json(const Location& location, const size_t indent) {
     return std::format(
         R"({{{3}"line":{3}{0},{3}"column":{3}{1},{3}"index":{3}{2}{3}}})",
@@ -135,8 +144,8 @@ void JsonRenderer::render(const Report& report, std::ostream& stream) {
         field("code", to_json(report.code()), _indent),
         field("message", to_json(report.message()), _indent),
         field("labels", enclose('[', labels, ']', _indent, 1), _indent),
-        field("note", to_json(report.note()), _indent),
-        field("help", to_json(report.help()), _indent),
+        field("notes", to_json(report.notes(), _indent, 1), _indent),
+        field("helps", to_json(report.helps(), _indent, 1), _indent),
     }, '}', _indent, 0);
 
     // A width that is set for the stream must not change the output.

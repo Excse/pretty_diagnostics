@@ -22,7 +22,7 @@ std::ostream& color::operator<<(std::ostream& os, Code code) {
     return os;
 }
 
-std::ostream& color::operator<<(std::ostream& os, const SyledText& text) {
+std::ostream& color::operator<<(std::ostream& os, const StyledText& text) {
     for (const auto code : text.style) {
         os << code;
     }
@@ -30,8 +30,8 @@ std::ostream& color::operator<<(std::ostream& os, const SyledText& text) {
     return os;
 }
 
-SyledText color::style(const std::string_view text, const std::vector<Code>& codes) {
-    return SyledText { codes, text };
+StyledText color::style(const std::string_view text, const std::vector<Code>& codes) {
+    return StyledText { codes, text };
 }
 
 int color::color_enabled_index() {

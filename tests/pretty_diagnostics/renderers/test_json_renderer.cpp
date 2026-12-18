@@ -13,7 +13,7 @@ using namespace pretty_diagnostics;
 static std::string render_json_message(const std::string& message) {
     const auto output = render_json(Report::Builder().message(message).build());
 
-    const std::string prefix = R"({"severity":"error","code":null,"message":)", suffix = ",\"labels\":[],\"note\":null,\"help\":null}\n";
+    const std::string prefix = R"({"severity":"error","code":null,"message":)", suffix = ",\"labels\":[],\"notes\":[],\"helps\":[]}\n";
     EXPECT_TRUE(output.starts_with(prefix)) << output;
     EXPECT_TRUE(output.ends_with(suffix)) << output;
 
@@ -27,12 +27,13 @@ TEST(JsonRenderer, ContainsEverything) {
                        .message("Message")
                        .label("Label", { source_of("a\nbc"), 2, 4 })
                        .note("Note")
+                       .note("Another \"note\"")
                        .help("Help")
                        .build();
 
     EXPECT_EQ(render_json(report),
               R"({"severity":"warning","code":"W1","message":"Message","labels":[{"text":"Label","path":"test",)"
-              R"("start":{"line":1,"column":0,"index":2},"end":{"line":1,"column":2,"index":4}}],"note":"Note","help":"Help"})" "\n");
+              R"("start":{"line":1,"column":0,"index":2},"end":{"line":1,"column":2,"index":4}}],"notes":["Note","Another \"note\""],"helps":["Help"]})" "\n");
 }
 
 TEST(JsonRenderer, CanBeIndented) {
@@ -49,8 +50,8 @@ TEST(JsonRenderer, CanBeIndented) {
             "end": { "line": 0, "column": 1, "index": 1 }
         }
     ],
-    "note": null,
-    "help": null
+    "notes": [],
+    "helps": []
 }
 )");
 
@@ -60,8 +61,8 @@ TEST(JsonRenderer, CanBeIndented) {
   "code": null,
   "message": "Message",
   "labels": [],
-  "note": null,
-  "help": null
+  "notes": [],
+  "helps": []
 }
 )");
 }

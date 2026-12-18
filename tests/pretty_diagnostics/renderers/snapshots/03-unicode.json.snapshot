@@ -10,6 +10,10 @@
       "end": { "line": 4, "column": 33, "index": 98 }
     }
   ],
-  "note": "Takes some notes here 📝",
-  "help": "Or feel free to provide any help to open questions 🤔"
+  "notes": [
+    "Takes some notes here 📝"
+  ],
+  "helps": [
+    "Or feel free to provide any help to open questions 🤔"
+  ]
 }
