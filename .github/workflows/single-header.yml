@@ -10,12 +10,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: single-header-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CXX: g++-16
   CXXFLAGS: -std=c++26 -freflection -Wall -Wextra
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-24.04
 
     steps:
@@ -31,18 +35,13 @@ jobs:
       - name: Install Quom
         run: pipx install quom==4.1.0
 
-      - name: Check that the header is up to date
+      - name: Generate
         run: |
           quom include/pretty_diagnostics/single.hpp single_include/pretty_diagnostics.hpp \
             --stitch "~> stitch <~"                                                        \
             --include_directory include                                                    \
             --source_directory src/pretty_diagnostics                                      \
             --source_directory src/pretty_diagnostics/renderers
-
-          if ! git diff --exit-code --stat -- single_include; then
-            echo "::error::The single header is outdated, generate it again with the command from the README"
-            exit 1
-          fi
 
       - name: Test
         working-directory: ${{ runner.temp }}
@@ -74,3 +73,40 @@ jobs:
 
           "$CXX" $CXXFLAGS -I "$GITHUB_WORKSPACE/single_include" implementation.cpp main.cpp -o example
           ./example
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: single-header
+          path: single_include/pretty_diagnostics.hpp
+
+  update:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download
+        uses: actions/download-artifact@v4
+        with:
+          name: single-header
+          path: single_include
+
+      - name: Commit
+        run: |
+          git add single_include/pretty_diagnostics.hpp
+          if git diff --cached --quiet; then
+            echo "The single header is already up to date"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the single header"
+          git push

@@ -108,17 +108,8 @@ Then add a source file that contains only the implementation:
 All other files include the header without the definition. Every file that includes it has to be compiled with
 `-std=c++26 -freflection`.
 
-The header is generated with [Quom](https://github.com/Viatorus/quom), which needs Python 3.11 or newer. After every change
-in `include` or `src`, it has to be generated again:
-
-```sh
-pipx install quom==4.1.0
-quom include/pretty_diagnostics/single.hpp single_include/pretty_diagnostics.hpp \
-     --stitch "~> stitch <~"                                                     \
-     --include_directory include                                                 \
-     --source_directory src/pretty_diagnostics                                   \
-     --source_directory src/pretty_diagnostics/renderers
-```
+The header is generated with [Quom](https://github.com/Viatorus/quom). This happens automatically after every change on
+`main`, so it doesn't have to be updated by hand.
 
 ## CMake Integration
 
