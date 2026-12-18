@@ -2168,7 +2168,10 @@ consteval std::vector<TextPart> parse_text(const std::string_view text, const st
  * @throws std::meta::exception If there are several headers or labels, if an annotation is at the wrong place, or if its text is wrong
  */
 consteval void check_annotations(const std::meta::info type) {
-    for (const auto& part : parse_text(annotation_of<ReportHeader>(type)->message, type)) {
+    const auto header = *annotation_of<ReportHeader>(type);
+    parse_text(header.code, type);
+
+    for (const auto& part : parse_text(header.message, type)) {
         if (part.member != std::meta::info() && has_trait(part.member, ^^CAN_BE_EMPTY)) {
             const auto name = std::string(identifier_of(part.member));
             throw std::meta::exception("The member '" + name + "' can be empty, so it can't be used in the message", type);
@@ -2292,8 +2295,8 @@ concept AnnotatedReport = std::is_class_v<Type> && !annotations_of_with_type(^^T
 /**
  * @brief Creates the report that is described by the annotations of a struct
  *
- * A label, a note or a help is left out if its text uses a `std::optional` that is empty. The same applies to the label
- * of such a member.
+ * A code, a label, a note or a help is left out if its text uses a `std::optional` that is empty. The same applies to the
+ * label of such a member.
  *
  * A mistake in the annotations, like the name of a member that doesn't exist, is reported by the compiler.
  *
@@ -2314,7 +2317,9 @@ template <AnnotatedReport Type>
         .message(*fill_text<header.message>(values));
 
     if constexpr (*header.code != '\0') {
-        builder.code(header.code);
+        if (auto code = fill_text<header.code>(values)) {
+            builder.code(std::move(*code));
+        }
     }
 
     for (auto& note : annotation_texts<NoteText>(values)) {
