@@ -122,8 +122,9 @@ int main() {
 }
 ```
 
-`print` writes to `std::cerr` and uses colors if it's a terminal. The configuration and the stream can be changed, for
-example with `print(report, { .max_width = 120 }, std::cout)`.
+`print` writes to `std::cerr` and uses colors if it's a terminal, which can be turned off with
+`color::set_color_enabled(std::cerr, false)`. The configuration and the stream can be changed, for example with
+`print(report, { .max_width = 120 }, std::cout)`.
 
 ## Describing Reports with Annotations
 

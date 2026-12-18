@@ -115,12 +115,12 @@ public:
     /**
      * @brief Computes the width of the widest line number across groups, plus padding
      *
-     * @param groups Mapped file groups used for rendering
+     * @param groups File groups used for rendering
      * @param padding Extra characters to add to the computed width
      *
      * @return Total width for the line-number column
      */
-    [[nodiscard]] static size_t widest_line_number(const Report::MappedFileGroups& groups, size_t padding);
+    [[nodiscard]] static size_t widest_line_number(const Report::FileGroups& groups, size_t padding);
 
     /**
      * @brief Wraps the given text to lines no longer than `max_width` characters
@@ -197,7 +197,8 @@ private:
 /**
  * @brief Prints a report as text, which is a shortcut for the `TextRenderer`
  *
- * Colors are used if the stream is a terminal that supports them, or if they are already enabled for the stream.
+ * Colors are used if the stream is a terminal that supports them, unless `color::set_color_enabled` was used to enable or
+ * disable them for the stream.
  *
  * @param report Report to print
  * @param config Optional configuration for the renderer

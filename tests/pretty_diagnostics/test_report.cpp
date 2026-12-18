@@ -36,7 +36,7 @@ TEST(Report, BuilderCorrect) {
     ASSERT_EQ(report.code(), code);
 
     ASSERT_EQ(report.file_groups().size(), 1);
-    const auto& file_group = report.file_groups().at(file_source);
+    const auto& file_group = report.file_groups().front();
     ASSERT_EQ(file_group.source(), file_source);
 
     ASSERT_EQ(file_group.line_groups().size(), 3);
@@ -46,6 +46,26 @@ TEST(Report, BuilderCorrect) {
     ASSERT_EQ(line_2_group.labels().size(), 1);
     const auto& line_4_group = file_group.line_groups().at(3);
     ASSERT_EQ(line_4_group.labels().size(), 2);
+}
+
+TEST(Report, KeepsTheOrderOfTheFiles) {
+    std::vector<std::shared_ptr<Source>> sources;
+    auto builder = Report::Builder();
+    builder.message("Message");
+
+    for (const auto* name : { "d", "a", "c", "b", "e" }) {
+        sources.push_back(make_source("abc", name));
+        builder.label("Label", { sources.back(), 0, 1 });
+    }
+
+    // Another label for a known file doesn't change the order.
+    builder.label("Label", { sources.front(), 1, 2 });
+
+    const auto report = builder.build();
+    ASSERT_EQ(report.file_groups().size(), sources.size());
+    for (size_t index = 0; index < sources.size(); ++index) {
+        EXPECT_EQ(report.file_groups()[index].source(), sources[index]);
+    }
 }
 
 // BSD 3-Clause License

@@ -6,8 +6,8 @@
     {
       "text": "This is the hole she fell through!",
       "path": "pretty_diagnostics/renderers/snapshots/04-unicode-wrap.txt",
-      "start": { "line": 0, "column": 60, "index": 106 },
-      "end": { "line": 0, "column": 64, "index": 112 }
+      "start": { "line": 0, "column": 60, "index": 159 },
+      "end": { "line": 0, "column": 62, "index": 166 }
     }
   ],
   "note": null,

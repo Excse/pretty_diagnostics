@@ -83,6 +83,8 @@ struct VisualChar {
 /**
  * @brief Returns the visual width and byte count of a given UTF8 character
  *
+ * An emoji that consists of several code points is a single character, for example if they are connected by a joiner.
+ *
  * @param input The input stringview that contains the UTF8 character
  * @param index The index at which the character is located
  * @return
@@ -92,8 +94,8 @@ struct VisualChar {
 /**
  * @brief Returns the byte count of a UTF-8 character, but only if it's valid
  *
- * In contrast to `get_visual_char`, the entire character is checked. Thus truncated and overlong characters, surrogates
- * and everything above U+10FFFF are invalid.
+ * In contrast to `get_visual_char`, this is always a single code point, which is checked entirely. Thus truncated and
+ * overlong characters, surrogates and everything above U+10FFFF are invalid.
  *
  * @param input String that contains the character
  * @param index Byte index at which the character starts

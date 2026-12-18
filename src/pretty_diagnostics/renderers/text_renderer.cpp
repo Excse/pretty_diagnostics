@@ -68,7 +68,7 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
     if (file_groups.empty() && !report.note().has_value() && !report.help().has_value()) return;
 
     for (auto it = file_groups.begin(); it != file_groups.end(); ++it) {
-        const auto& [source, file_group] = *it;
+        const auto& file_group = *it;
 
         if (it == file_groups.begin()) {
             stream << whitespaces << _config.glyphs.corner_top_left;
@@ -76,7 +76,7 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
             stream << whitespaces << _config.glyphs.tee_right;
         }
 
-        stream << _config.glyphs.cap_left << source->path() << _config.glyphs.cap_right << "\n";
+        stream << _config.glyphs.cap_left << file_group.source()->path() << _config.glyphs.cap_right << "\n";
 
         if (it == file_groups.begin()) {
             stream << whitespaces << _config.glyphs.filler << "\n";
@@ -324,10 +324,10 @@ size_t TextRenderer::_available_width(const size_t used_width) const {
     return (max_width > used_width + MIN_TEXT_WRAP) ? max_width - used_width : MIN_TEXT_WRAP;
 }
 
-size_t TextRenderer::widest_line_number(const Report::MappedFileGroups& groups, const size_t padding) {
+size_t TextRenderer::widest_line_number(const Report::FileGroups& groups, const size_t padding) {
     size_t max_line = 0;
 
-    for (const auto& group : groups | std::views::values) {
+    for (const auto& group : groups) {
         for (const auto& line_group : group.line_groups() | std::views::values) {
             for (const auto& label : line_group.labels()) {
                 max_line = std::max(max_line, visible_end(label.span()).row());
@@ -456,7 +456,7 @@ void TextRenderer::render_wrapped_text(const std::string& text, const std::strin
 void pretty_diagnostics::print(const Report& report, Config config, std::ostream& stream) {
     // Rendering consists of many small writes, which are slow for an unbuffered stream like std::cerr.
     std::ostringstream buffer;
-    set_color_enabled(buffer, is_color_enabled(stream) || is_colorable(stream));
+    set_color_enabled(buffer, should_use_color(stream));
 
     TextRenderer(std::move(config)).render(report, buffer);
 

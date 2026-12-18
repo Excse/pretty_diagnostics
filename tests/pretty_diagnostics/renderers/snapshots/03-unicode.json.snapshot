@@ -7,7 +7,7 @@
       "text": "Look at this awesome unicode rocket!",
       "path": "pretty_diagnostics/renderers/snapshots/03-unicode.c",
       "start": { "line": 4, "column": 31, "index": 94 },
-      "end": { "line": 4, "column": 33, "index": 95 }
+      "end": { "line": 4, "column": 33, "index": 98 }
     }
   ],
   "note": "Takes some notes here 📝",

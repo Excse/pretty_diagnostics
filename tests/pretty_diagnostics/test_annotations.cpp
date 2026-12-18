@@ -98,7 +98,7 @@ struct [[=error("Byte {byte:#04x} is {ratio:.2f}"), =note("{version:>6}"), =help
 
 static std::vector<std::string> labels_of(const Report& report) {
     std::vector<std::string> labels;
-    for (const auto& [source, file_group] : report.file_groups()) {
+    for (const auto& file_group : report.file_groups()) {
         for (const auto& [line, line_group] : file_group.line_groups()) {
             for (const auto& label : line_group.labels()) labels.push_back(label.text());
         }
@@ -179,7 +179,7 @@ TEST(Annotations, SpannedIsAValueAndAPlace) {
         .similar = Spanned<std::string>{ "foo", { source, 0, 3 } },
     });
 
-    const auto& line_group = with_similar.file_groups().begin()->second.line_groups().begin()->second;
+    const auto& line_group = with_similar.file_groups().front().line_groups().begin()->second;
     ASSERT_EQ(line_group.labels().size(), 2);
     for (const auto& label : line_group.labels()) {
         const auto is_similar = label.text() == "It's similar to 'foo'";

@@ -131,6 +131,16 @@ void set_color_enabled(std::ostream& os, bool enabled);
 bool is_color_enabled(std::ostream& os);
 
 /**
+ * @brief Checks whether something that is written to the given stream should be colored
+ *
+ * This is the choice that was made with `set_color_enabled`. Without one, it depends on `is_colorable`.
+ *
+ * @param os Output stream to query
+ * @return True if colors should be used, false otherwise
+ */
+bool should_use_color(std::ostream& os);
+
+/**
  * @brief Checks whether the given output stream supports colored output.
  *
  * Performs a platform-specific best-effort check to determine whether the

@@ -113,7 +113,7 @@ JsonRenderer::JsonRenderer(const size_t indent) : _indent(indent) {
 
 void JsonRenderer::render(const Report& report, std::ostream& stream) {
     std::vector<const FileGroup*> file_groups;
-    for (const auto& file_group : report.file_groups() | std::views::values) {
+    for (const auto& file_group : report.file_groups()) {
         file_groups.push_back(&file_group);
     }
 

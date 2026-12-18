@@ -5,7 +5,7 @@
 #include <optional>
 #include <set>
 #include <string>
-#include <unordered_map>
+#include <vector>
 
 #include "label.hpp"
 
@@ -109,7 +109,7 @@ private:
  */
 class Report {
 public:
-    using MappedFileGroups = std::unordered_map<std::shared_ptr<Source>, FileGroup>;
+    using FileGroups = std::vector<FileGroup>;
     class Builder;
 
 public:
@@ -119,11 +119,11 @@ public:
      * @param message Primary diagnostic message
      * @param code Optional error code or identifier
      * @param severity Diagnostic severity
-     * @param file_groups Mapping from sources to their file group
+     * @param file_groups File groups in the order in which they are shown, with one for each source
      * @param note Optional note for additional context
      * @param help Optional help text with suggestions
      */
-    Report(std::string message, std::optional<std::string> code, Severity severity, MappedFileGroups file_groups,
+    Report(std::string message, std::optional<std::string> code, Severity severity, FileGroups file_groups,
            std::optional<std::string> note, std::optional<std::string> help);
 
     /**
@@ -135,18 +135,18 @@ public:
     void render(IReporterRenderer& renderer, std::ostream& stream = std::cout) const;
 
     /**
-     * @brief Returns the mapping of sources to file groups
+     * @brief Returns the file groups, in the order in which their first labels were added
      *
-     * @return Reference to mapped file groups
+     * @return Reference to the file groups
      */
-    [[nodiscard]] const MappedFileGroups& file_groups() const { return _file_groups; }
+    [[nodiscard]] const FileGroups& file_groups() const { return _file_groups; }
 
     /**
-     * @brief Returns the mapping of sources to file groups
+     * @brief Returns the file groups, in the order in which their first labels were added
      *
-     * @return Reference to mapped file groups
+     * @return Reference to the file groups
      */
-    [[nodiscard]] MappedFileGroups& file_groups() { return _file_groups; }
+    [[nodiscard]] FileGroups& file_groups() { return _file_groups; }
 
     /**
      * @brief Returns the severity of this report
@@ -185,7 +185,7 @@ public:
 
 private:
     std::optional<std::string> _code, _note, _help;
-    MappedFileGroups _file_groups;
+    FileGroups _file_groups;
     std::string _message;
     Severity _severity;
 };
@@ -227,6 +227,8 @@ public:
      *
      * Labels can overlap each other, continue over several lines or be empty to only mark a position
      *
+     * The files are shown in the order in which their first labels were added
+     *
      * @param text Label message
      * @param span Source span the label refers to
      *
@@ -263,7 +265,7 @@ public:
 private:
     std::optional<std::string> _message, _note, _help, _code;
     std::optional<Severity> _severity;
-    MappedFileGroups _file_groups;
+    FileGroups _file_groups;
 };
 } // namespace pretty_diagnostics
 

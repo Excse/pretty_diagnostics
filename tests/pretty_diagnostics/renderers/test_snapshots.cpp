@@ -73,7 +73,7 @@ TEST(Snapshots, Unicode) {
                         .severity(Severity::Error)
                         .message("Even unicode characters are allowed 👍!")
                         .code("E1337")
-                        .label("Look at this awesome unicode rocket!", { file_source, 94, 95 })
+                        .label("Look at this awesome unicode rocket!", { file_source, 94, 98 })
                         .note("Takes some notes here 📝")
                         .help("Or feel free to provide any help to open questions 🤔")
                         .build();
@@ -88,7 +88,7 @@ TEST(Snapshots, UnicodeWrap) {
                         .severity(Severity::Error)
                         .message("A curious girl leaves home, survives a dangerous adventure, defeats a dragon, finds a treasure, and returns wiser and happy. 🐉✨")
                         .code("E1337")
-                        .label("This is the hole she fell through!", { file_source, 0, 60, 0, 64 })
+                        .label("This is the hole she fell through!", { file_source, 0, 60, 0, 62 })
                         .build();
 
     expect_snapshots("04-unicode-wrap", report);
@@ -107,6 +107,21 @@ TEST(Snapshots, MultiLine) {
                         .build();
 
     expect_snapshots("05-multi-line", report);
+}
+
+// The text keeps the order in which the files were added, while the JSON is ordered by path.
+TEST(Snapshots, SeveralFiles) {
+    const auto function_source = load_snapshot_source("05-multi-line.c");
+    const auto main_source = load_snapshot_source("01-renderer.c");
+
+    const auto report = Report::Builder()
+                        .severity(Severity::Error)
+                        .message("The function is never called")
+                        .label("This function isn't used", { function_source, 4, 13 })
+                        .label("It could be called here", { main_source, 37, 43 })
+                        .build();
+
+    expect_snapshots("06-several-files", report);
 }
 
 // BSD 3-Clause License

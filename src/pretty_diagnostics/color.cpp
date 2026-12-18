@@ -35,12 +35,21 @@ int color::color_enabled_index() {
     return COLOR_INDEX;
 }
 
+// A stream starts with 0, so this has to be the state in which nobody decided about the colors yet.
+namespace {
+enum ColorState : long { Unset = 0, Enabled = 1, Disabled = 2 };
+}
+
 void color::set_color_enabled(std::ostream& os, const bool enabled) {
-    os.iword(color_enabled_index()) = enabled ? 1 : 0;
+    os.iword(color_enabled_index()) = enabled ? Enabled : Disabled;
 }
 
 bool color::is_color_enabled(std::ostream& os) {
-    return os.iword(color_enabled_index()) != 0;
+    return os.iword(color_enabled_index()) == Enabled;
+}
+
+bool color::should_use_color(std::ostream& os) {
+    return os.iword(color_enabled_index()) == Unset ? is_colorable(os) : is_color_enabled(os);
 }
 
 bool color::is_colorable(const std::ostream& os) {

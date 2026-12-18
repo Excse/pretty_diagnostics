@@ -1,0 +1,14 @@
+error: The function is never called
+   ╭╴pretty_diagnostics/renderers/snapshots/05-multi-line.c╶─
+   ·
+ 1 │ int get_value(int a) {
+   ·     ╰───────┴─▶ This function isn't used
+ 2 │     if (a > 0) {
+   · 
+   ├╴pretty_diagnostics/renderers/snapshots/01-renderer.c╶─
+ 3 │ int main() {
+ 4 │     printf("Hello World!\n");
+   ·     ╰────┴─▶ It could be called here
+ 5 │     return 0;
+   · 
+   ╯

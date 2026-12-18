@@ -93,7 +93,8 @@ size_t pretty_diagnostics::get_stream_width(const std::ostream& stream) {
 #endif
 }
 
-VisualChar pretty_diagnostics::get_visual_char(const std::string_view input, const size_t index) {
+// Returns the width and size of a single code point, without anything that belongs to it.
+static VisualChar get_code_point(const std::string_view input, const size_t index) {
     if (index >= input.size()) {
         return { 0, 0 };
     }
@@ -124,13 +125,36 @@ VisualChar pretty_diagnostics::get_visual_char(const std::string_view input, con
     return { 1, 1 };
 }
 
+VisualChar pretty_diagnostics::get_visual_char(const std::string_view input, const size_t index) {
+    static constexpr std::string_view EMOJI_SELECTOR = "\uFE0F", JOINER = "\u200D";
+
+    auto result = get_code_point(input, index);
+    if (result.byte_count == 0) return result;
+
+    // An emoji can consist of several code points, which are still drawn as a single one.
+    while (true) {
+        const auto next = index + result.byte_count;
+        const auto remaining = input.substr(next);
+
+        if (remaining.starts_with(EMOJI_SELECTOR)) {
+            result.byte_count += EMOJI_SELECTOR.size();
+            continue;
+        }
+
+        const auto joined = get_code_point(input, next + JOINER.size());
+        if (!remaining.starts_with(JOINER) || result.visual_width != 2 || joined.visual_width != 2) return result;
+
+        result.byte_count += JOINER.size() + joined.byte_count;
+    }
+}
+
 size_t pretty_diagnostics::utf8_size(const std::string_view input, const size_t index) {
     if (index >= input.size()) return 0;
 
     const auto first = static_cast<uint8_t>(input[index]);
 
     // Anything that isn't ASCII, but still only a single byte, is invalid or truncated.
-    const auto size = get_visual_char(input, index).byte_count;
+    const auto size = get_code_point(input, index).byte_count;
     if (size == 1) return first < 0x80 ? 1 : 0;
 
     uint32_t code_point = first & (0x7F >> size);

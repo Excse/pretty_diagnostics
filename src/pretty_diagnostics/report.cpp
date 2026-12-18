@@ -1,6 +1,7 @@
 #include "pretty_diagnostics/report.hpp"
 #include "pretty_diagnostics/renderers/renderer.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 
 using namespace pretty_diagnostics;
@@ -14,7 +15,7 @@ FileGroup::FileGroup(const std::shared_ptr<Source>& source, MappedLineGroups lin
 }
 
 Report::Report(std::string message, std::optional<std::string> code, const Severity severity,
-               MappedFileGroups file_groups, std::optional<std::string> note, std::optional<std::string> help) :
+               FileGroups file_groups, std::optional<std::string> note, std::optional<std::string> help) :
     _code(std::move(code)), _note(std::move(note)), _help(std::move(help)),
     _file_groups(std::move(file_groups)), _message(std::move(message)), _severity(severity) {
 }
@@ -41,8 +42,12 @@ Report::Builder& Report::Builder::code(std::string code) {
 Report::Builder& Report::Builder::label(std::string text, Span span) {
     if (text.empty()) throw std::runtime_error("Report::Builder::label(): label text is empty");
 
-    auto& file_group = _file_groups.try_emplace(span.source(), FileGroup(span.source(), FileGroup::MappedLineGroups())).first->second;
-    auto& line_group = file_group.line_groups().try_emplace(span.line(), LineGroup(span.line(), {})).first->second;
+    auto file_group = std::ranges::find(_file_groups, span.source(), &FileGroup::source);
+    if (file_group == _file_groups.end()) {
+        file_group = _file_groups.insert(file_group, FileGroup(span.source(), {}));
+    }
+
+    auto& line_group = file_group->line_groups().try_emplace(span.line(), LineGroup(span.line(), {})).first->second;
 
     line_group.labels().insert(Label(std::move(text), std::move(span)));
 

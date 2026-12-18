@@ -28,6 +28,25 @@ TEST(Utils, StandardErrorWidth) {
     EXPECT_NE(stream_width, std::numeric_limits<size_t>::max());
 }
 
+TEST(Utils, EmojiOfSeveralCodePoints) {
+    // With a selector, with a joiner, with both and with several joiners
+    for (const std::string emoji : { "🕳️", "😵‍💫", "🏃‍♀️", "👨‍👩‍👧" }) {
+        EXPECT_EQ(visual_width(emoji), 2) << emoji;
+        EXPECT_EQ(get_visual_char(emoji, 0).byte_count, emoji.size()) << emoji;
+        EXPECT_EQ(to_visual_column(emoji + "a", emoji.size()), 2) << emoji;
+        EXPECT_EQ(from_visual_column(emoji + "a", 2), emoji.size()) << emoji;
+    }
+
+    EXPECT_EQ(visual_width("🌅🏡"), 4);
+}
+
+TEST(Utils, JoinerWithoutAnEmoji) {
+    EXPECT_EQ(get_visual_char("a\u200Db", 0).byte_count, 1);
+    EXPECT_EQ(get_visual_char("😵\u200D", 0).byte_count, 4);
+    EXPECT_EQ(get_visual_char("😵\u200Da", 0).byte_count, 4);
+    EXPECT_EQ(get_visual_char("", 0).byte_count, 0);
+}
+
 TEST(Utils, Utf8SizeOfValidCharacters) {
     EXPECT_EQ(utf8_size("a", 0), 1);
     EXPECT_EQ(utf8_size("ä", 0), 2);
