@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -329,6 +330,29 @@ public:
 private:
     [[nodiscard]] static std::string _read_contents(const std::filesystem::path& path);
 };
+
+/**
+ * @brief Creates a source from an in-memory string, which is a shortcut for a shared `StringSource`
+ *
+ * @param contents Source contents held in memory
+ * @param display_path Optional display identifier for diagnostics output
+ *
+ * @return Shared pointer to the source, which can be used for a `Span`
+ */
+[[nodiscard]] std::shared_ptr<Source> make_source(std::string contents, std::string display_path = "<memory>");
+
+/**
+ * @brief Reads a source from a file on disk, which is a shortcut for a shared `FileSource`
+ *
+ * @param path Path to the file on disk (absolute or relative)
+ * @param working_path Optional path to make the path relative
+ *
+ * @return Shared pointer to the source, which can be used for a `Span`
+ * @throws std::exception If the file can't be read
+ */
+[[nodiscard]] std::shared_ptr<Source> load_source(
+    const std::filesystem::path& path,
+    const std::filesystem::path& working_path = std::filesystem::current_path());
 } // namespace pretty_diagnostics
 
 /**

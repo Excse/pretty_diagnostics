@@ -1,12 +1,12 @@
 error[E1337]: A curious girl leaves home, survives a dangerous adventure, 
               defeats a dragon, finds a treasure, and returns wiser and happy. 
               🐉✨
-   ╭╴pretty_diagnostics/renderer/snapshots/04-unicode-wrap.txt╶─
+   ╭╴pretty_diagnostics/renderers/snapshots/04-unicode-wrap.txt╶─
    ·
  1 │ 🌅🏡👧📖✨🗺️➡️👧🚶‍♀️🌲🌲🦌🌼🌤️➡️🌙⭐🌲🔥⛺➡️🌧️⚡🌬️😱➡️🏃‍♀️🏔️🪨➡️🕳️⬇️🌌➡️🐉🔥😈➡️⚔️🛡️💥➡️🐉😵‍💫💨➡️💎🌈🌞➡️👧😁🎒➡️🏡👨‍👩‍👧🎉🍰➡️🌙🛌⭐😌
-   ·                                                             ╰──┴─▶ This is 
-   ·                                                                    the hole 
-   ·                                                                    she fell 
-   ·                                                                    through!
+   ·                                                             ╰┴─▶ This is 
+   ·                                                                  the hole 
+   ·                                                                  she fell 
+   ·                                                                  through!
    · 
    ╯

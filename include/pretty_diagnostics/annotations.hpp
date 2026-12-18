@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "renderers/text_renderer.hpp"
 #include "report.hpp"
 #include "span.hpp"
 
@@ -151,7 +152,7 @@ consteval LabelText label(const std::string_view text) {
 }
 
 /**
- * @brief Adds a note, where a report can only have a single one
+ * @brief Adds a note, where a report can have several of them
  *
  * @param text Note text
  *
@@ -162,7 +163,7 @@ consteval NoteText note(const std::string_view text) {
 }
 
 /**
- * @brief Adds a help, where a report can only have a single one
+ * @brief Adds a help, where a report can have several of them
  *
  * @param text Help text
  *
@@ -431,7 +432,7 @@ consteval std::vector<TextPart> parse_text(const std::string_view text, const st
  *
  * @param type Reflection of the struct, which must have a `ReportHeader`
  *
- * @throws std::meta::exception If an annotation is used more than once, if it's at the wrong place, or if its text is wrong
+ * @throws std::meta::exception If there are several headers or labels, if an annotation is at the wrong place, or if its text is wrong
  */
 consteval void check_annotations(const std::meta::info type) {
     for (const auto& part : parse_text(annotation_of<ReportHeader>(type)->message, type)) {
@@ -441,12 +442,12 @@ consteval void check_annotations(const std::meta::info type) {
         }
     }
 
-    if (const auto note = annotation_of<NoteText>(type)) { 
-        parse_text(note->text, type);
+    for (const auto note : annotations_of_with_type(type, ^^NoteText)) {
+        parse_text(std::meta::extract<NoteText>(note).text, type);
     }
 
-    if (const auto help = annotation_of<HelpText>(type)) {
-        parse_text(help->text, type);
+    for (const auto help : annotations_of_with_type(type, ^^HelpText)) {
+        parse_text(std::meta::extract<HelpText>(help).text, type);
     }
 
     if (annotation_of<LabelText>(type)) {
@@ -454,7 +455,11 @@ consteval void check_annotations(const std::meta::info type) {
     }
 
     for (const auto member : members_of(type)) {
-        if (annotation_of<ReportHeader>(member) || annotation_of<NoteText>(member) || annotation_of<HelpText>(member)) {
+        const auto has_annotation = [&](const std::meta::info annotation) {
+            return !annotations_of_with_type(member, annotation).empty();
+        };
+
+        if (has_annotation(^^ReportHeader) || has_annotation(^^NoteText) || has_annotation(^^HelpText)) {
             throw std::meta::exception("Only a label belongs to a member, the other annotations belong to the struct", member);
         }
 
@@ -520,22 +525,27 @@ std::optional<std::string> fill_text(const Type& values) {
 }
 
 /**
- * @brief Returns the filled text of a note or a help
+ * @brief Returns the filled texts of all notes or helps
  *
  * @tparam Annotation Type of the annotation, which is `NoteText` or `HelpText`
  * @tparam Type Type of the struct
  * @param values Struct with the values of the members
  *
- * @return The filled text, or `std::nullopt` if there is no such annotation or if its text uses a member that is empty
+ * @return The filled texts in the order of the annotations, without those that use a member that is empty
  */
 template <typename Annotation, typename Type>
-std::optional<std::string> annotation_text(const Type& values) {
-    constexpr auto annotation = annotation_of<Annotation>(^^Type);
-    if constexpr (annotation.has_value()) {
-        return fill_text<annotation->text>(values);
+std::vector<std::string> annotation_texts(const Type& values) {
+    std::vector<std::string> texts;
+
+    template for (constexpr auto item : std::define_static_array(annotations_of_with_type(^^Type, ^^Annotation))) {
+        constexpr auto annotation = std::meta::extract<Annotation>(item);
+
+        if (auto text = fill_text<annotation.text>(values)) {
+            texts.push_back(std::move(*text));
+        }
     }
 
-    return std::nullopt;
+    return texts;
 }
 
 /**
@@ -574,12 +584,12 @@ template <AnnotatedReport Type>
         builder.code(header.code);
     }
 
-    if (auto note = annotation_text<NoteText>(values)) {
-        builder.note(std::move(*note));
+    for (auto& note : annotation_texts<NoteText>(values)) {
+        builder.note(std::move(note));
     }
 
-    if (auto help = annotation_text<HelpText>(values)) {
-        builder.help(std::move(*help));
+    for (auto& help : annotation_texts<HelpText>(values)) {
+        builder.help(std::move(help));
     }
 
     template for (constexpr auto member : std::define_static_array(members_of(^^Type))) {
@@ -596,6 +606,19 @@ template <AnnotatedReport Type>
     }
 
     return builder.build();
+}
+
+/**
+ * @brief Creates the report that is described by the annotations of a struct and prints it as text
+ *
+ * @tparam Type Type of the struct, which must have the annotation `bug`, `error`, `warning` or `info`
+ * @param values Struct with the values that are used in the texts and the spans of the labels
+ * @param config Optional configuration for the renderer
+ * @param stream Output stream to write to (defaults to std::cerr)
+ */
+template <AnnotatedReport Type>
+void print(const Type& values, Config config = {}, std::ostream& stream = std::cerr) {
+    print(create_report(values), std::move(config), stream);
 }
 } // namespace pretty_diagnostics
 

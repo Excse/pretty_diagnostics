@@ -1,17 +1,14 @@
 #pragma once
 
-#include <iostream>
 #include <map>
 #include <optional>
 #include <set>
 #include <string>
-#include <unordered_map>
+#include <vector>
 
 #include "label.hpp"
 
 namespace pretty_diagnostics {
-class IReporterRenderer;
-
 /**
  * @brief Indicates the importance of a diagnostic
  */
@@ -109,7 +106,7 @@ private:
  */
 class Report {
 public:
-    using MappedFileGroups = std::unordered_map<std::shared_ptr<Source>, FileGroup>;
+    using FileGroups = std::vector<FileGroup>;
     class Builder;
 
 public:
@@ -119,34 +116,26 @@ public:
      * @param message Primary diagnostic message
      * @param code Optional error code or identifier
      * @param severity Diagnostic severity
-     * @param file_groups Mapping from sources to their file group
-     * @param note Optional note for additional context
-     * @param help Optional help text with suggestions
+     * @param file_groups File groups in the order in which they are shown, with one for each source
+     * @param notes Notes with additional context
+     * @param helps Help texts with suggestions
      */
-    Report(std::string message, std::optional<std::string> code, Severity severity, MappedFileGroups file_groups, std::optional<std::string> note,
-           std::optional<std::string> help);
+    Report(std::string message, std::optional<std::string> code, Severity severity, FileGroups file_groups,
+           std::vector<std::string> notes, std::vector<std::string> helps);
 
     /**
-     * @brief Renders the report using the provided renderer to the output stream
+     * @brief Returns the file groups, in the order in which their first labels were added
      *
-     * @param renderer Renderer implementation
-     * @param stream Output stream to write to (defaults to std::cout)
+     * @return Reference to the file groups
      */
-    void render(IReporterRenderer& renderer, std::ostream& stream = std::cout) const;
+    [[nodiscard]] const FileGroups& file_groups() const { return _file_groups; }
 
     /**
-     * @brief Returns the mapping of sources to file groups
+     * @brief Returns the file groups, in the order in which their first labels were added
      *
-     * @return Reference to mapped file groups
+     * @return Reference to the file groups
      */
-    [[nodiscard]] const MappedFileGroups& file_groups() const { return _file_groups; }
-
-    /**
-     * @brief Returns the mapping of sources to file groups
-     *
-     * @return Reference to mapped file groups
-     */
-    [[nodiscard]] MappedFileGroups& file_groups() { return _file_groups; }
+    [[nodiscard]] FileGroups& file_groups() { return _file_groups; }
 
     /**
      * @brief Returns the severity of this report
@@ -163,18 +152,18 @@ public:
     [[nodiscard]] const std::string& message() const { return _message; }
 
     /**
-     * @brief Returns an optional note with additional context
+     * @brief Returns the notes with additional context, in the order in which they were added
      *
-     * @return Optional note string
+     * @return Reference to the notes
      */
-    [[nodiscard]] const std::optional<std::string>& note() const { return _note; }
+    [[nodiscard]] const std::vector<std::string>& notes() const { return _notes; }
 
     /**
-     * @brief Returns optional help text with suggestions
+     * @brief Returns the help texts with suggestions, in the order in which they were added
      *
-     * @return Optional help string
+     * @return Reference to the help texts
      */
-    [[nodiscard]] const std::optional<std::string>& help() const { return _help; }
+    [[nodiscard]] const std::vector<std::string>& helps() const { return _helps; }
 
     /**
      * @brief Returns an optional error code or identifier
@@ -184,42 +173,11 @@ public:
     [[nodiscard]] const std::optional<std::string>& code() const { return _code; }
 
 private:
-    std::optional<std::string> _code, _note, _help;
-    MappedFileGroups _file_groups;
+    std::vector<std::string> _notes, _helps;
+    std::optional<std::string> _code;
+    FileGroups _file_groups;
     std::string _message;
     Severity _severity;
-};
-
-/**
- * @brief Interface implemented by renderers that turn reports into output (e.g., text)
- */
-class IReporterRenderer {
-public:
-    virtual ~IReporterRenderer() = default;
-
-    /**
-     * @brief Renders just the severity label (e.g. "error", "warning")
-     *
-     * @param severity Severity to render
-     * @param stream Output stream to write to
-     */
-    virtual void render(const Severity& severity, std::ostream& stream) = 0;
-
-    /**
-     * @brief Renders an entire report
-     *
-     * @param report Report to be rendered
-     * @param stream Output stream to write to
-     */
-    virtual void render(const Report& report, std::ostream& stream) = 0;
-
-    /**
-     * @brief Renders a single file group
-     *
-     * @param file_group File group to render
-     * @param stream Output stream to write to
-     */
-    virtual void render(const FileGroup& file_group, std::ostream& stream) = 0;
 };
 
 /**
@@ -259,6 +217,8 @@ public:
      *
      * Labels can overlap each other, continue over several lines or be empty to only mark a position
      *
+     * The files are shown in the order in which their first labels were added
+     *
      * @param text Label message
      * @param span Source span the label refers to
      *
@@ -267,7 +227,7 @@ public:
     Builder& label(std::string text, Span span);
 
     /**
-     * @brief Sets an optional note
+     * @brief Adds a note, where a report can have several of them
      *
      * @param note Note text
      *
@@ -276,7 +236,7 @@ public:
     Builder& note(std::string note);
 
     /**
-     * @brief Sets optional help text
+     * @brief Adds a help text, where a report can have several of them
      *
      * @param help Help text
      *
@@ -293,9 +253,10 @@ public:
     [[nodiscard]] Report build() const;
 
 private:
-    std::optional<std::string> _message, _note, _help, _code;
+    std::optional<std::string> _message, _code;
+    std::vector<std::string> _notes, _helps;
     std::optional<Severity> _severity;
-    MappedFileGroups _file_groups;
+    FileGroups _file_groups;
 };
 } // namespace pretty_diagnostics
 

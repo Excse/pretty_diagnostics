@@ -113,11 +113,15 @@ public:
      * @param other The span to combine with
      *
      * @return A new span that encompasses both spans
+     * @throws std::exception If the spans belong to different sources
      */
     [[nodiscard]] Span join(const Span& other) const;
 
     /**
      * @brief Returns true if this span intersects the other span
+     *
+     * Spans that only touch each other or belong to different sources don't intersect. An empty span only intersects a
+     * span that continues on both sides of it.
      *
      * @param other Other span to test against
      *

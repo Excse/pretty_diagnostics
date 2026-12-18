@@ -34,7 +34,9 @@ include(FetchContent)              # For downloading and using external dependen
 add_library(${PROJECT_NAME}
         src/pretty_diagnostics/source.cpp
         src/pretty_diagnostics/report.cpp
-        src/pretty_diagnostics/renderer.cpp
+        src/pretty_diagnostics/sink.cpp
+        src/pretty_diagnostics/renderers/text_renderer.cpp
+        src/pretty_diagnostics/renderers/json_renderer.cpp
         src/pretty_diagnostics/span.cpp
         src/pretty_diagnostics/label.cpp
         src/pretty_diagnostics/utils.cpp
@@ -55,25 +57,32 @@ target_include_directories(
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_26)
 target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:CXX>:-freflection>)
 
-# Define public headers
-set(PUBLIC_HEADERS
+# Define public headers, where a file set keeps the folders when they are installed
+target_sources(${PROJECT_NAME}
+        PUBLIC
+        FILE_SET HEADERS
+        BASE_DIRS include
+        FILES
         include/pretty_diagnostics/source.hpp
         include/pretty_diagnostics/report.hpp
-        include/pretty_diagnostics/renderer.hpp
+        include/pretty_diagnostics/sink.hpp
+        include/pretty_diagnostics/renderers/renderer.hpp
+        include/pretty_diagnostics/renderers/text_renderer.hpp
+        include/pretty_diagnostics/renderers/json_renderer.hpp
         include/pretty_diagnostics/span.hpp
         include/pretty_diagnostics/label.hpp
         include/pretty_diagnostics/utils.hpp
         include/pretty_diagnostics/color.hpp
         include/pretty_diagnostics/glyphs.hpp
         include/pretty_diagnostics/config.hpp
-        include/pretty_diagnostics/annotations.hpp)
+        include/pretty_diagnostics/annotations.hpp
+        include/pretty_diagnostics/pretty_diagnostics.hpp)
 
 # Set the properties of the resulting library
 set_target_properties(${PROJECT_NAME}
         PROPERTIES
         VERSION ${PROJECT_VERSION}
-        SOVERSION ${PROJECT_VERSION_MAJOR}
-        PUBLIC_HEADER "${PUBLIC_HEADERS}")
+        SOVERSION ${PROJECT_VERSION_MAJOR})
 
 ### --- Install Rules --- ###
 
@@ -84,7 +93,7 @@ if(MAKE_INSTALLABLE)
             LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
             ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
             RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-            PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME})
+            FILE_SET HEADERS DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
     # Install the target export file (for find_package)
     install(EXPORT ${PROJECT_NAME}Targets

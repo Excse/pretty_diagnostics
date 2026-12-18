@@ -1,13 +1,14 @@
 #pragma once
 
 #include <cstddef>
+#include <iostream>
 #include <set>
 #include <string>
 #include <vector>
 
-#include "color.hpp"
-#include "config.hpp"
-#include "report.hpp"
+#include "../color.hpp"
+#include "../config.hpp"
+#include "renderer.hpp"
 
 namespace pretty_diagnostics {
 
@@ -59,25 +60,38 @@ struct LabelLayout {
 /**
  * @brief A plain-text renderer for diagnostic `Report`s
  *
- * Produces a clean, human-friendly multi-line output similar to compilers
+ * Produces a clean, human-friendly multi-line output similar to compilers, where the left side names the parts:
+ *
+ * @code{.unparsed}
+ * header     ╶─┤ error[E1337]: Displaying a brief summary of what happened
+ * file group ╶─┤    ╭╴resources/example╶─
+ * spacer     ╶─┤    ·
+ * line group ╶┬┤  1 │ #include <stdio.h>
+ * w. labels   ╰┤    ·           ╰─────┴─▶ Relevant include to enable the usage of printf
+ * context    ╶┬┤  2 │
+ *             ╰┤  3 │ int main() {
+ * line group ╶┬┤  4 │     printf("Hello World!\n");
+ * w. labels   ││    ·     │    │ ╰──────────────┴─▶ This is the string that is getting printed to
+ *             ││    ·     │    │                    the console
+ *             ╰┤    ·     ╰────┴─▶ And this is the function that actually makes the magic happen
+ * context    ╶─┤  5 │     return 0;
+ * spacer     ╶─┤    ·
+ * note       ╶┬┤    │ Note: This example showcases every little detail of the library, also with
+ *             ╰┤    │       the capability of line wrapping.
+ * help       ╶─┤    │ Help: Visit https://github.com/Excse/pretty_diagnostics for more help.
+ * bottom     ╶─┤    ╯
+ * @endcode
+ *
+ * A report can have several notes and helps. Without any of them and without labels, it's only the header.
  */
-class TextRenderer final : public IReporterRenderer {
+class TextRenderer final : public IReportRenderer {
 public:
     /**
-     * @brief Initializes the renderer with a reference layout taken from a `Report`
+     * @brief Creates a renderer, which can be used for any number of reports
      *
-     * @param report Report instance used to derive initial layout parameters
      * @param config Optional configuration for the renderer
      */
-    explicit TextRenderer(const Report& report, Config config = {});
-
-    /**
-     * @brief Renders just the severity label to the stream
-     *
-     * @param severity Severity to render (e.g., error, warning)
-     * @param stream Output stream to write to
-     */
-    void render(const Severity& severity, std::ostream& stream) override;
+    explicit TextRenderer(Config config = {});
 
     /**
      * @brief Renders an entire report to the stream
@@ -86,14 +100,6 @@ public:
      * @param stream Output stream to write to
      */
     void render(const Report& report, std::ostream& stream) override;
-
-    /**
-     * @brief Renders a single file group to the stream
-     *
-     * @param file_group File group to render
-     * @param stream Output stream to write to
-     */
-    void render(const FileGroup& file_group, std::ostream& stream) override;
 
     /**
      * @brief Prints the wrapped text into lines no longer than `max_width` characters and adds a prefix to
@@ -109,15 +115,17 @@ public:
     /**
      * @brief Computes the width of the widest line number across groups, plus padding
      *
-     * @param groups Mapped file groups used for rendering
+     * @param groups File groups used for rendering
      * @param padding Extra characters to add to the computed width
      *
      * @return Total width for the line-number column
      */
-    [[nodiscard]] static size_t widest_line_number(const Report::MappedFileGroups& groups, size_t padding);
+    [[nodiscard]] static size_t widest_line_number(const Report::FileGroups& groups, size_t padding);
 
     /**
      * @brief Wraps the given text to lines no longer than `max_width` characters
+     *
+     * Spaces stay at the end of a line, but they are dropped if they don't fit there anymore.
      *
      * @param text Text to wrap
      * @param max_width Maximum line width
@@ -127,6 +135,15 @@ public:
     [[nodiscard]] static std::vector<std::string> wrap_text(const std::string& text, size_t max_width);
 
 private:
+    /**
+     * @brief Renders a single file group
+     *
+     * @param file_group File group to render
+     * @param line_number_width Width of the column with the line numbers
+     * @param stream Output stream to write to
+     */
+    void _render_file_group(const FileGroup& file_group, size_t line_number_width, std::ostream& stream) const;
+
     /**
      * @brief Creates the layout, which defines at which lines and columns the labels are drawn
      *
@@ -141,9 +158,10 @@ private:
      *
      * @param layout Layout of the labels
      * @param line 0-based line number
+     * @param line_number_width Width of the column with the line numbers
      * @param stream Output stream to write to
      */
-    void _render_labels(const LabelLayout& layout, size_t line, std::ostream& stream) const;
+    void _render_labels(const LabelLayout& layout, size_t line, size_t line_number_width, std::ostream& stream) const;
 
     /**
      * @brief Returns the name of the severity
@@ -173,10 +191,20 @@ private:
     [[nodiscard]] size_t _available_width(size_t used_width) const;
 
 private:
-    size_t _line_number_width;
-    std::string _whitespaces;
     Config _config;
 };
+
+/**
+ * @brief Prints a report as text, which is a shortcut for the `TextRenderer`
+ *
+ * Colors are used if the stream is a terminal that supports them, unless `color::set_color_enabled` was used to enable or
+ * disable them for the stream.
+ *
+ * @param report Report to print
+ * @param config Optional configuration for the renderer
+ * @param stream Output stream to write to (defaults to std::cerr)
+ */
+void print(const Report& report, Config config = {}, std::ostream& stream = std::cerr);
 } // namespace pretty_diagnostics
 
 // BSD 3-Clause License

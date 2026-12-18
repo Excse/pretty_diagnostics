@@ -124,6 +124,14 @@ std::string FileSource::_read_contents(const std::filesystem::path& path) {
     return contents;
 }
 
+std::shared_ptr<Source> pretty_diagnostics::make_source(std::string contents, std::string display_path) {
+    return std::make_shared<StringSource>(std::move(contents), std::move(display_path));
+}
+
+std::shared_ptr<Source> pretty_diagnostics::load_source(const std::filesystem::path& path, const std::filesystem::path& working_path) {
+    return std::make_shared<FileSource>(path, working_path);
+}
+
 std::ostream& operator<<(std::ostream& os, const Location& location) {
     os << "Location(";
     os << "row=\"" << location.row() << "\", ";

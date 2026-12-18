@@ -75,7 +75,7 @@ std::ostream& operator<<(std::ostream& os, Code code);
  * This is a lightweight proxy type used to apply multiple styles to a text
  * segment and automatically reset formatting after output
  */
-struct SyledText {
+struct StyledText {
     std::vector<Code> style;
     std::string_view text;
 };
@@ -90,7 +90,7 @@ struct SyledText {
  * @param text Styled text to be written
  * @return Reference to the given stream
  */
-std::ostream& operator<<(std::ostream& os, const SyledText& text);
+std::ostream& operator<<(std::ostream& os, const StyledText& text);
 
 /**
  * @brief Creates a styled text object from a text and a set of ANSI codes
@@ -100,9 +100,9 @@ std::ostream& operator<<(std::ostream& os, const SyledText& text);
  *
  * @param text Text to be styled
  * @param codes ANSI style and color codes to apply
- * @return A `SyledText` instance containing the provided styles and text
+ * @return A `StyledText` instance containing the provided styles and text
  */
-[[nodiscard]] SyledText style(std::string_view text, const std::vector<Code>& codes);
+[[nodiscard]] StyledText style(std::string_view text, const std::vector<Code>& codes);
 
 /**
  * @brief Returns a unique `std::ios_base::xalloc` index used to store
@@ -129,6 +129,16 @@ void set_color_enabled(std::ostream& os, bool enabled);
  * @return True if color output is enabled, false otherwise
  */
 bool is_color_enabled(std::ostream& os);
+
+/**
+ * @brief Checks whether something that is written to the given stream should be colored
+ *
+ * This is the choice that was made with `set_color_enabled`. Without one, it depends on `is_colorable`.
+ *
+ * @param os Output stream to query
+ * @return True if colors should be used, false otherwise
+ */
+bool should_use_color(std::ostream& os);
 
 /**
  * @brief Checks whether the given output stream supports colored output.

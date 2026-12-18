@@ -1,0 +1,19 @@
+{
+  "severity": "error",
+  "code": "E1337",
+  "message": "Even unicode characters are allowed 👍!",
+  "labels": [
+    {
+      "text": "Look at this awesome unicode rocket!",
+      "path": "pretty_diagnostics/renderers/snapshots/03-unicode.c",
+      "start": { "line": 4, "column": 31, "index": 94 },
+      "end": { "line": 4, "column": 33, "index": 98 }
+    }
+  ],
+  "notes": [
+    "Takes some notes here 📝"
+  ],
+  "helps": [
+    "Or feel free to provide any help to open questions 🤔"
+  ]
+}

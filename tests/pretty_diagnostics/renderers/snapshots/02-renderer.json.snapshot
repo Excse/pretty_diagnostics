@@ -1,0 +1,67 @@
+{
+  "severity": "error",
+  "code": "E1337",
+  "message": "Displaying a brief summary of what happened",
+  "labels": [
+    {
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer.",
+      "path": "pretty_diagnostics/renderers/snapshots/02-renderer.c",
+      "start": { "line": 0, "column": 10, "index": 10 },
+      "end": { "line": 0, "column": 13, "index": 13 }
+    },
+    {
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer.",
+      "path": "pretty_diagnostics/renderers/snapshots/02-renderer.c",
+      "start": { "line": 0, "column": 13, "index": 13 },
+      "end": { "line": 0, "column": 14, "index": 14 }
+    },
+    {
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer.",
+      "path": "pretty_diagnostics/renderers/snapshots/02-renderer.c",
+      "start": { "line": 0, "column": 14, "index": 14 },
+      "end": { "line": 0, "column": 17, "index": 17 }
+    },
+    {
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer.",
+      "path": "pretty_diagnostics/renderers/snapshots/02-renderer.c",
+      "start": { "line": 3, "column": 4, "index": 37 },
+      "end": { "line": 3, "column": 7, "index": 40 }
+    },
+    {
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer.",
+      "path": "pretty_diagnostics/renderers/snapshots/02-renderer.c",
+      "start": { "line": 3, "column": 7, "index": 40 },
+      "end": { "line": 3, "column": 8, "index": 41 }
+    },
+    {
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer.",
+      "path": "pretty_diagnostics/renderers/snapshots/02-renderer.c",
+      "start": { "line": 3, "column": 8, "index": 41 },
+      "end": { "line": 3, "column": 10, "index": 43 }
+    },
+    {
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer.",
+      "path": "pretty_diagnostics/renderers/snapshots/02-renderer.c",
+      "start": { "line": 3, "column": 11, "index": 44 },
+      "end": { "line": 3, "column": 18, "index": 51 }
+    },
+    {
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer.",
+      "path": "pretty_diagnostics/renderers/snapshots/02-renderer.c",
+      "start": { "line": 3, "column": 18, "index": 51 },
+      "end": { "line": 3, "column": 19, "index": 52 }
+    },
+    {
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer.",
+      "path": "pretty_diagnostics/renderers/snapshots/02-renderer.c",
+      "start": { "line": 3, "column": 19, "index": 52 },
+      "end": { "line": 3, "column": 27, "index": 60 }
+    }
+  ],
+  "notes": [
+    "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer."
+  ],
+  "helps": [
+    "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum sit amet id est. Integer."
+  ]
+}

@@ -1,5 +1,5 @@
 error[E1337]: Even unicode characters are allowed 👍!
-   ╭╴pretty_diagnostics/renderer/snapshots/03-unicode.c╶─
+   ╭╴pretty_diagnostics/renderers/snapshots/03-unicode.c╶─
    ·
  4 │     printf("Hello World!\n");
  5 │     printf("Look at my rocket: 🚀!\n");

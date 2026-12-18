@@ -1,0 +1,19 @@
+warning: This function can be simplified
+   ╭╴pretty_diagnostics/renderers/snapshots/05-multi-line.c╶─
+   ·
+ 1 │     int get_value(int a) {
+   · ╭───╯
+ 2 │ │       if (a > 0) {
+   · │ ╭─────╯   │   │
+   · │ │         ╰───┴─▶ This condition has no effect
+ 3 │ │ │         return 1;
+   · │ │ 
+ 5 │ │ │         return 1;
+ 6 │ │ │     }
+   · │ ╰─────┴─▶ Both branches are the same
+ 7 │ │   }
+   · ╰───┴─▶ The entire function only returns a constant
+ 8 │     
+   · 
+   │ Help: Replace the body with "return 1;"
+   ╯

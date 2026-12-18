@@ -1,3 +1,4 @@
+#include <iostream>
 #include <sstream>
 
 #include "gtest/gtest.h"
@@ -56,6 +57,34 @@ TEST(Color, BackgroundColors) {
     set_color_enabled(stream, true);
     stream << style("Hello World!", { Code::BgBlue });
     EXPECT_EQ(stream.str(), "\033[44mHello World!\033[0m");
+}
+
+TEST(Color, ShouldUseColorOfAStringStream) {
+    std::stringstream stream;
+    EXPECT_FALSE(should_use_color(stream));
+
+    set_color_enabled(stream, true);
+    EXPECT_TRUE(should_use_color(stream));
+
+    set_color_enabled(stream, false);
+    EXPECT_FALSE(should_use_color(stream));
+}
+
+TEST(Color, ShouldUseColorOfATerminal) {
+    if (!is_colorable(std::cerr)) {
+        GTEST_SKIP() << "stderr is not a terminal, skipping color test";
+    }
+
+    auto& state = std::cerr.iword(color_enabled_index());
+    const auto previous_state = state;
+
+    state = 0;
+    EXPECT_TRUE(should_use_color(std::cerr));
+
+    set_color_enabled(std::cerr, false);
+    EXPECT_FALSE(should_use_color(std::cerr));
+
+    std::cerr.iword(color_enabled_index()) = previous_state;
 }
 
 // BSD 3-Clause License

@@ -1,0 +1,21 @@
+{
+  "severity": "error",
+  "code": null,
+  "message": "The function is never called",
+  "labels": [
+    {
+      "text": "It could be called here",
+      "path": "pretty_diagnostics/renderers/snapshots/01-renderer.c",
+      "start": { "line": 3, "column": 4, "index": 37 },
+      "end": { "line": 3, "column": 10, "index": 43 }
+    },
+    {
+      "text": "This function isn't used",
+      "path": "pretty_diagnostics/renderers/snapshots/05-multi-line.c",
+      "start": { "line": 0, "column": 4, "index": 4 },
+      "end": { "line": 0, "column": 13, "index": 13 }
+    }
+  ],
+  "notes": [],
+  "helps": []
+}

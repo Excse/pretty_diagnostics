@@ -1,17 +1,12 @@
 #include "gtest/gtest.h"
 
 #include <algorithm>
-#include <filesystem>
-#include <fstream>
 
-#include "pretty_diagnostics/renderer.hpp"
+#include "pretty_diagnostics/renderers/text_renderer.hpp"
 
 #include "../../helpers.hpp"
-#include "../../snapshot/snapshot.hpp"
 
 using namespace pretty_diagnostics;
-
-static const auto SNAPSHOTS_DIRECTORY = std::filesystem::path(TEST_PATH) / "pretty_diagnostics" / "renderer" / "snapshots";
 
 TEST(Renderer, CorrectTextWrap) {
     const auto result = TextRenderer::wrap_text("Hello World!\nHow are you, today?", 10);
@@ -25,7 +20,19 @@ TEST(Renderer, SingleCharWrap) {
 
 TEST(Renderer, LongHardSplit) {
     const auto result = TextRenderer::wrap_text("AAAAAAAAAA BBBBBBBBBB", 5);
-    ASSERT_EQ(result, std::vector<std::string>({ "AAAAA", "AAAAA", " ", "BBBBB", "BBBBB" }));
+    ASSERT_EQ(result, std::vector<std::string>({ "AAAAA", "AAAAA", "BBBBB", "BBBBB" }));
+}
+
+// A space that doesn't fit anymore is replaced by the line break.
+TEST(Renderer, WrappedLinesDontStartWithASpace) {
+    using Lines = std::vector<std::string>;
+    EXPECT_EQ(TextRenderer::wrap_text("Hello World", 5), Lines({ "Hello", "World" }));
+    EXPECT_EQ(TextRenderer::wrap_text("Hello   a", 6), Lines({ "Hello", "a" }));
+    EXPECT_EQ(TextRenderer::wrap_text("Hello ", 5), Lines({ "Hello" }));
+
+    // Everything else is kept, like an indentation.
+    EXPECT_EQ(TextRenderer::wrap_text("Hello World", 6), Lines({ "Hello ", "World" }));
+    EXPECT_EQ(TextRenderer::wrap_text("a\n  b  c", 10), Lines({ "a", "  b  c" }));
 }
 
 TEST(Renderer, RealExample) {
@@ -36,95 +43,6 @@ TEST(Renderer, RealExample) {
                   "This example showcases every little detail of the library, also with ",
                   "the capability of line wrapping."
                   }));
-}
-
-TEST(Renderer, SimpleTextRender) {
-    const auto snapshot_path = SNAPSHOTS_DIRECTORY / "01-renderer.snapshot";
-    const auto file_path = SNAPSHOTS_DIRECTORY / "01-renderer.c";
-
-    const auto file_name = file_path.filename().stem().string();
-    const auto file_source = std::make_shared<FileSource>(file_path, TEST_PATH);
-
-    const auto report = Report::Builder()
-                        .severity(Severity::Error)
-                        .message("Displaying a brief summary of what happened")
-                        .code("E1337")
-                        .label("And this is the function that actually makes the magic happen", { file_source, 37, 43 })
-                        .label("This is the string that is getting printed to the console", { file_source, 44, 60 })
-                        .label("Relevant include to enable the usage of printf", { file_source, 10, 17 })
-                        .label("This is a new line", { file_source, 1, 0, 1, 1 })
-                        .note("This example showcases every little detail of the library, also with the capability of line wrapping.")
-                        .help("Visit https://github.com/Excse/pretty_diagnostics for more help.")
-                        .build();
-
-    EXPECT_SNAPSHOT_EQ(file_name, snapshot_path, render(report));
-}
-
-TEST(Renderer, HardTextRender) {
-    const auto snapshot_path = SNAPSHOTS_DIRECTORY / "02-renderer.snapshot";
-    const auto file_path = SNAPSHOTS_DIRECTORY / "02-renderer.c";
-
-    const auto file_name = file_path.filename().stem().string();
-    const auto file_source = std::make_shared<FileSource>(file_path, TEST_PATH);
-
-    static constexpr auto LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse semper hendrerit iaculis. Integer suscipit "
-            "facilisis libero sed consectetur. Fusce turpis risus, elementum nec fermentum quis, ultricies a libero. Aliquam "
-            "et nisi quis elit pulvinar vestibulum sit amet id est. Integer.";
-
-    const auto report = Report::Builder()
-                        .severity(Severity::Error)
-                        .message("Displaying a brief summary of what happened")
-                        .code("E1337")
-                        .label(LOREM, { file_source, 37, 40 })
-                        .label(LOREM, { file_source, 40, 41 })
-                        .label(LOREM, { file_source, 41, 43 })
-                        .label(LOREM, { file_source, 44, 51 })
-                        .label(LOREM, { file_source, 51, 52 })
-                        .label(LOREM, { file_source, 52, 60 })
-                        .label(LOREM, { file_source, 10, 13 })
-                        .label(LOREM, { file_source, 13, 14 })
-                        .label(LOREM, { file_source, 14, 17 })
-                        .note(LOREM)
-                        .help(LOREM)
-                        .build();
-
-    EXPECT_SNAPSHOT_EQ(file_name, snapshot_path, render(report));
-}
-
-TEST(Renderer, UnicodeRender) {
-    const auto snapshot_path = SNAPSHOTS_DIRECTORY / "03-unicode.snapshot";
-    const auto file_path = SNAPSHOTS_DIRECTORY / "03-unicode.c";
-
-    const auto file_name = file_path.filename().stem().string();
-    const auto file_source = std::make_shared<FileSource>(file_path, TEST_PATH);
-
-    const auto report = Report::Builder()
-                        .severity(Severity::Error)
-                        .message("Even unicode characters are allowed 👍!")
-                        .code("E1337")
-                        .label("Look at this awesome unicode rocket!", { file_source, 94, 95 })
-                        .note("Takes some notes here 📝")
-                        .help("Or feel free to provide any help to open questions 🤔")
-                        .build();
-
-    EXPECT_SNAPSHOT_EQ(file_name, snapshot_path, render(report));
-}
-
-TEST(Renderer, UnicodeWrapRender) {
-    const auto snapshot_path = SNAPSHOTS_DIRECTORY / "04-unicode-wrap.snapshot";
-    const auto file_path = SNAPSHOTS_DIRECTORY / "04-unicode-wrap.txt";
-
-    const auto file_name = file_path.filename().stem().string();
-    const auto file_source = std::make_shared<FileSource>(file_path, TEST_PATH);
-
-    const auto report = Report::Builder()
-                        .severity(Severity::Error)
-                        .message("A curious girl leaves home, survives a dangerous adventure, defeats a dragon, finds a treasure, and returns wiser and happy. 🐉✨")
-                        .code("E1337")
-                        .label("This is the hole she fell through!", { file_source, 0, 60, 0, 64 })
-                        .build();
-
-    EXPECT_SNAPSHOT_EQ(file_name, snapshot_path, render(report));
 }
 
 TEST(Renderer, OnlyMessageIsASingleLine) {
@@ -139,15 +57,26 @@ TEST(Renderer, NoteWithoutLabelsIsClosed) {
     EXPECT_EQ(render(report), "error: The file is missing\n   │ Note: It was never there\n   ╯\n");
 }
 
+TEST(Renderer, SeveralNotesAndHelps) {
+    const auto report = Report::Builder().message("Message").help("First help").note("First note").note("Second note").help("Second help").build();
+
+    EXPECT_EQ(render(report), "error: Message\n"
+                              "   │ Note: First note\n"
+                              "   │ Note: Second note\n"
+                              "   │ Help: First help\n"
+                              "   │ Help: Second help\n"
+                              "   ╯\n");
+}
+
 // The wrapped lines start below the message, no matter what was written to the stream before.
 TEST(Renderer, WrappedMessageIgnoresPreviousOutput) {
     const auto report = Report::Builder().severity(Severity::Info).message(std::string(74, 'A') + " B").build();
-    const auto expected = "info: " + std::string(74, 'A') + "\n       B\n";
+    const auto expected = "info: " + std::string(74, 'A') + "\n      B\n";
 
     auto stream = std::ostringstream();
-    auto renderer = TextRenderer(report);
-    report.render(renderer, stream);
-    report.render(renderer, stream);
+    auto renderer = TextRenderer();
+    renderer.render(report, stream);
+    renderer.render(report, stream);
 
     EXPECT_EQ(stream.str(), expected + expected);
 }
@@ -155,7 +84,7 @@ TEST(Renderer, WrappedMessageIgnoresPreviousOutput) {
 TEST(Renderer, WrappedMessageIgnoresColors) {
     const auto report = Report::Builder().severity(Severity::Info).message(std::string(74, 'A') + " B").build();
 
-    EXPECT_EQ(render(report, {}, true), "\033[34minfo\033[0m: " + std::string(74, 'A') + "\n       B\n");
+    EXPECT_EQ(render(report, {}, true), "\033[34minfo\033[0m: " + std::string(74, 'A') + "\n      B\n");
 }
 
 TEST(Renderer, BugSeverity) {
@@ -192,6 +121,40 @@ TEST(Renderer, TooSmallMaxWidth) {
     const auto report = Report::Builder().severity(Severity::Info).message("The quick brown fox jumps").build();
 
     EXPECT_EQ(render(report, { .max_width = 1 }), "info: The quick \n      brown fox \n      jumps\n");
+}
+
+TEST(Renderer, CanBeUsedForSeveralReports) {
+    const auto source = source_of(std::string(99, '\n') + "a");
+    const auto narrow = Report::Builder().message("Message").label("Label", { source, 0, 0 }).build();
+    const auto wide = Report::Builder().message("Message").label("Label", { source, 99, 100 }).build();
+
+    auto stream = std::ostringstream();
+    auto renderer = TextRenderer();
+    renderer.render(wide, stream);
+    renderer.render(narrow, stream);
+
+    EXPECT_EQ(stream.str(), render(wide) + render(narrow));
+}
+
+TEST(Print, IsAShortcutForTheTextRenderer) {
+    const auto report = Report::Builder().severity(Severity::Info).message("The quick brown fox jumps").build();
+
+    auto stream = std::ostringstream();
+    print(report, { .max_width = 20 }, stream);
+
+    EXPECT_EQ(stream.str(), render(report, { .max_width = 20 }));
+    EXPECT_FALSE(color::is_color_enabled(stream));
+}
+
+TEST(Print, KeepsEnabledColors) {
+    const auto report = Report::Builder().message("Message").build();
+
+    auto stream = std::ostringstream();
+    color::set_color_enabled(stream, true);
+    print(report, {}, stream);
+
+    EXPECT_EQ(stream.str(), render(report, {}, true));
+    EXPECT_TRUE(color::is_color_enabled(stream));
 }
 
 // Renders only the source lines with their labels, so without the header and the closing lines.
