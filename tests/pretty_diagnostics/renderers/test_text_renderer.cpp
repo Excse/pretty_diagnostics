@@ -171,6 +171,19 @@ TEST(Renderer, DisabledWrapping) {
     EXPECT_EQ(render(report, { .max_width = std::nullopt }), "info: " + command + "\n   │ Note: " + command + "\n   ╯\n");
 }
 
+// A single report can keep its lines, while the same renderer still wraps the others.
+TEST(Renderer, ReportsCanDisableWrapping) {
+    const auto text = "ld " + std::string(100, 'A') + " " + std::string(100, 'B');
+    const auto builder = Report::Builder().severity(Severity::Info).message(text).note(text).label(text, { source_of("a"), 0, 1 });
+
+    const auto unwrapped = Report::Builder(builder).no_wrap().build();
+    EXPECT_FALSE(unwrapped.is_wrapped());
+    EXPECT_EQ(render(unwrapped), render(builder.build(), { .max_width = std::nullopt }));
+
+    EXPECT_TRUE(builder.build().is_wrapped());
+    EXPECT_NE(render(builder.build()), render(unwrapped));
+}
+
 TEST(Renderer, CustomMaxWidth) {
     const auto report = Report::Builder().severity(Severity::Info).message("The quick brown fox jumps").build();
 

@@ -246,6 +246,19 @@ TEST(Annotations, SupportsSeveralNotesAndHelps) {
     EXPECT_EQ(partial.helps(), Texts({ "Help 1" }));
 }
 
+struct [[=info("Running {command}"), =no_wrap()]] Running {
+    std::string command;
+};
+
+TEST(Annotations, CanDisableWrapping) {
+    const auto command = "ld " + std::string(100, 'A');
+    const auto report = create_report(Running{ command });
+
+    EXPECT_FALSE(report.is_wrapped());
+    EXPECT_EQ(render(report), "info: Running " + command + "\n");
+    EXPECT_TRUE(create_report(Braces{ 5 }).is_wrapped());
+}
+
 TEST(Annotations, CanBePrinted) {
     auto stream = std::ostringstream();
     print(Braces{ 5 }, {}, stream);
@@ -289,6 +302,8 @@ struct [[=error("Message"), =help("{name}"), =help("{nam}")]] WrongSecondHelp { 
 struct [[=error("Message")]] HeaderOfMember { [[=warning("Warning")]] int name; };
 struct [[=error("Message")]] NoteOfMember { [[=note("Note")]] int name; };
 struct [[=error("Message")]] HelpOfMember { [[=help("Help")]] int name; };
+struct [[=error("Message")]] NoWrapOfMember { [[=no_wrap()]] int name; };
+struct [[=error("Message"), =no_wrap(), =no_wrap()]] TwoNoWraps { };
 
 static_assert(mistake_in(^^UnexpectedChar) == "");
 static_assert(mistake_in(^^AlreadyDefined) == "");
@@ -296,6 +311,7 @@ static_assert(mistake_in(^^UnreadableFile) == "");
 static_assert(mistake_in(^^WrongNumber) == "");
 static_assert(mistake_in(^^MissingName) == "");
 static_assert(mistake_in(^^Progress) == "");
+static_assert(mistake_in(^^Running) == "");
 static_assert(mistake_in(^^WrongName) == "'{nam}' is used, but there is no member with this name");
 static_assert(mistake_in(^^WrongNameInCode) == "'{cod}' is used, but there is no member with this name");
 static_assert(mistake_in(^^NotClosed) == "A '{' is never closed, use '{{' to print a brace");
@@ -316,6 +332,8 @@ static_assert(mistake_in(^^WrongSecondHelp) == "'{nam}' is used, but there is no
 static_assert(mistake_in(^^HeaderOfMember) == "Only a label belongs to a member, the other annotations belong to the struct");
 static_assert(mistake_in(^^NoteOfMember) == "Only a label belongs to a member, the other annotations belong to the struct");
 static_assert(mistake_in(^^HelpOfMember) == "Only a label belongs to a member, the other annotations belong to the struct");
+static_assert(mistake_in(^^NoWrapOfMember) == "Only a label belongs to a member, the other annotations belong to the struct");
+static_assert(mistake_in(^^TwoNoWraps) == "There can only be one NoWrap for 'TwoNoWraps'");
 
 // BSD 3-Clause License
 //

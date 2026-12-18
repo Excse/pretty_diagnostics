@@ -49,6 +49,11 @@ struct HelpText {
 };
 
 /**
+ * @brief Keeps every text of a report on its line, which is created by `no_wrap`
+ */
+struct NoWrap { };
+
+/**
  * @brief Describes a bug in the program that creates the report
  *
  * @param code Error code or identifier
@@ -171,6 +176,17 @@ consteval NoteText note(const std::string_view text) {
  */
 consteval HelpText help(const std::string_view text) {
     return { std::define_static_string(text) };
+}
+
+/**
+ * @brief Keeps every text of the report on its line, no matter how long it is
+ *
+ * This is meant for texts that are copied, like a command, as the `TextRenderer` would otherwise break them apart.
+ *
+ * @return Annotation for a struct
+ */
+consteval NoWrap no_wrap() {
+    return { };
 }
 
 /**
@@ -453,6 +469,9 @@ consteval void check_annotations(const std::meta::info type) {
         parse_text(std::meta::extract<HelpText>(help).text, type);
     }
 
+    // Only checks that there is at most one
+    annotation_of<NoWrap>(type);
+
     if (annotation_of<LabelText>(type)) {
         throw std::meta::exception("A label belongs to a member, as it needs a Span", type);
     }
@@ -462,7 +481,7 @@ consteval void check_annotations(const std::meta::info type) {
             return !annotations_of_with_type(member, annotation).empty();
         };
 
-        if (has_annotation(^^ReportHeader) || has_annotation(^^NoteText) || has_annotation(^^HelpText)) {
+        if (has_annotation(^^ReportHeader) || has_annotation(^^NoteText) || has_annotation(^^HelpText) || has_annotation(^^NoWrap)) {
             throw std::meta::exception("Only a label belongs to a member, the other annotations belong to the struct", member);
         }
 
@@ -587,6 +606,10 @@ template <AnnotatedReport Type>
         if (auto code = fill_text<header.code>(values)) {
             builder.code(std::move(*code));
         }
+    }
+
+    if constexpr (annotation_of<NoWrap>(^^Type).has_value()) {
+        builder.no_wrap();
     }
 
     for (auto& note : annotation_texts<NoteText>(values)) {

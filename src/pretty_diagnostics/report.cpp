@@ -14,9 +14,11 @@ FileGroup::FileGroup(const std::shared_ptr<Source>& source, MappedLineGroups lin
 }
 
 Report::Report(std::string message, std::optional<std::string> code, const Severity severity,
-               FileGroups file_groups, std::vector<std::string> notes, std::vector<std::string> helps) :
+               FileGroups file_groups, std::vector<std::string> notes, std::vector<std::string> helps,
+               const bool is_wrapped) :
     _notes(std::move(notes)), _helps(std::move(helps)), _code(std::move(code)),
-    _file_groups(std::move(file_groups)), _message(std::move(message)), _severity(severity) {
+    _file_groups(std::move(file_groups)), _message(std::move(message)), _severity(severity),
+    _is_wrapped(is_wrapped) {
 }
 
 Report::Builder& Report::Builder::severity(Severity severity) {
@@ -59,6 +61,11 @@ Report::Builder& Report::Builder::help(std::string help) {
     return *this;
 }
 
+Report::Builder& Report::Builder::no_wrap() {
+    _is_wrapped = false;
+    return *this;
+}
+
 Report Report::Builder::build() const {
     if (!_message.has_value()) {
         throw std::runtime_error("Report::Builder::build(): message is not set");
@@ -71,6 +78,7 @@ Report Report::Builder::build() const {
         _file_groups,
         _notes,
         _helps,
+        _is_wrapped,
     };
 }
 

@@ -187,6 +187,7 @@ Use `create_report` instead of `print` to get the `Report` itself.
 | `bug`, `error`, `warning` or `info` | the struct                   | Severity and message, optionally with a code in front     |
 | `label`                             | a `Span` or `Spanned` member | Label at this span                                        |
 | `note` and `help`                   | the struct                   | Note and help below the source, also several of them      |
+| `no_wrap`                           | the struct                   | Never wraps its texts, so that a command can be copied    |
 
 - `{name}` inserts the value of a member, which can have any type with a `std::formatter`. Use `{{` and `}}` to print a brace.
   This also works in the code, for example `info("{stage}", "{path}")` for `info[parsing]: main.ark`.

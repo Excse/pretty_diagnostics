@@ -89,6 +89,7 @@ TextRenderer::TextRenderer(Config config) : _config(std::move(config)) {
 
 void TextRenderer::render(const Report& report, std::ostream& stream) {
     const auto& file_groups = report.file_groups();
+    const auto max_width = report.is_wrapped() ? _config.max_width : std::nullopt;
 
     const auto line_number_width = widest_line_number(file_groups, LINE_PADDING) + 2;
     const auto whitespaces = std::string(line_number_width, ' ');
@@ -101,7 +102,7 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
     // The width can't be taken from the position of the stream, as it also includes color codes and previous output.
     const auto message_wrapped_padding = visual_width(_name_of(report.severity()) + code + ": ");
     const auto message_wrapped_prefix = std::string(message_wrapped_padding, ' ');
-    render_wrapped_text(report.message(), message_wrapped_prefix, _available_width(message_wrapped_padding), stream);
+    render_wrapped_text(report.message(), message_wrapped_prefix, _available_width(max_width, message_wrapped_padding), stream);
 
     // Without any further details there is nothing that has to be closed.
     if (file_groups.empty() && report.notes().empty() && report.helps().empty()) {
@@ -128,7 +129,7 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
             stream << whitespaces << _config.glyphs.filler << "\n";
         }
 
-        _render_file_group(file_group, layouts[index], line_number_width, stream);
+        _render_file_group(file_group, layouts[index], line_number_width, max_width, stream);
     }
 
     const auto render_section = [&](const std::string& title, const std::string& text) {
@@ -136,7 +137,7 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
         const auto wrapped_prefix = prefix + std::string(title.size(), ' ');
 
         stream << prefix << title;
-        render_wrapped_text(text, wrapped_prefix, _available_width(visual_width(wrapped_prefix)), stream);
+        render_wrapped_text(text, wrapped_prefix, _available_width(max_width, visual_width(wrapped_prefix)), stream);
     };
 
     for (const auto& note : report.notes()) {
@@ -151,7 +152,8 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
 }
 
 void TextRenderer::_render_file_group(const FileGroup& file_group, const LabelLayout& layout,
-                                      const size_t line_number_width, std::ostream& stream) const {
+                                      const size_t line_number_width, const std::optional<size_t> max_width,
+                                      std::ostream& stream) const {
     const auto whitespaces = std::string(line_number_width, ' ');
     const auto labeled_lines = layout.labeled_lines();
 
@@ -195,7 +197,7 @@ void TextRenderer::_render_file_group(const FileGroup& file_group, const LabelLa
             stream << '\n';
 
             if (labeled_lines.contains(line)) {
-                 _render_labels(layout, line, line_number_width, stream);
+                 _render_labels(layout, line, line_number_width, max_width, stream);
             }
         }
 
@@ -287,7 +289,8 @@ void TextRenderer::_color_labels(std::vector<LabelLayout>& layouts) const {
  * Such a line leaves a cell upwards if it comes from the row above, and downwards if it is still needed by a label
  * below. Together with the horizontal line of the label, this results in all the corners and crossings.
  */
-void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, const size_t line_number_width, std::ostream& stream) const {
+void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, const size_t line_number_width,
+                                  const std::optional<size_t> max_width, std::ostream& stream) const {
     std::vector<PlacedLabel> labels;
 
     GlyphRow passing_lanes;
@@ -347,7 +350,7 @@ void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, 
             const auto used_width = (line_number_width + 2) + row.width() + ARROW_WIDTH;
 
             stream << row_prefix << row.to_string(_config.glyphs) << style(arrow, placed.style) << " ";
-            render_wrapped_text(placed.label.text(), wrapped_prefix, _available_width(used_width), stream, placed.style);
+            render_wrapped_text(placed.label.text(), wrapped_prefix, _available_width(max_width, used_width), stream, placed.style);
         } else if (starts_here(placed)) {
             row.add_horizontal_line(placed.lane_column, placed.first_column, placed.style);
 
@@ -378,11 +381,10 @@ const Style& TextRenderer::_style_of(const Severity& severity) const {
     }
 }
 
-size_t TextRenderer::_available_width(const size_t used_width) const {
-    if (!_config.max_width.has_value()) return std::numeric_limits<size_t>::max();
+size_t TextRenderer::_available_width(const std::optional<size_t> max_width, const size_t used_width) {
+    if (!max_width.has_value()) return std::numeric_limits<size_t>::max();
 
-    const auto max_width = _config.max_width.value();
-    return (max_width > used_width + MIN_TEXT_WRAP) ? max_width - used_width : MIN_TEXT_WRAP;
+    return (*max_width > used_width + MIN_TEXT_WRAP) ? *max_width - used_width : MIN_TEXT_WRAP;
 }
 
 size_t TextRenderer::widest_line_number(const Report::FileGroups& groups, const size_t padding) {
