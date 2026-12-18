@@ -1,5 +1,7 @@
 #pragma once
 
+#include <format>
+
 #include "source.hpp"
 
 namespace pretty_diagnostics {
@@ -169,7 +171,27 @@ private:
     std::shared_ptr<Source> _source;
     Location _start, _end;
 };
+
+/**
+ * @brief Value that belongs to a place in the source, like a name and where it's used
+ *
+ * It's formatted like the value itself.
+ *
+ * @tparam Type Type of the value
+ */
+template <typename Type>
+struct Spanned {
+    Type value;
+    Span span;
+};
 } // namespace pretty_diagnostics
+
+template <std::formattable<char> Type>
+struct std::formatter<pretty_diagnostics::Spanned<Type>> : std::formatter<Type> {
+    auto format(const pretty_diagnostics::Spanned<Type>& spanned, auto& context) const {
+        return std::formatter<Type>::format(spanned.value, context);
+    }
+};
 
 /**
  * @brief Streams a human-readable representation of a span for debugging
