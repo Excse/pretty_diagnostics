@@ -65,7 +65,8 @@ set(PUBLIC_HEADERS
         include/pretty_diagnostics/utils.hpp
         include/pretty_diagnostics/color.hpp
         include/pretty_diagnostics/glyphs.hpp
-        include/pretty_diagnostics/config.hpp)
+        include/pretty_diagnostics/config.hpp
+        include/pretty_diagnostics/annotations.hpp)
 
 # Set the properties of the resulting library
 set_target_properties(${PROJECT_NAME}

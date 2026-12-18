@@ -21,6 +21,7 @@ and any tool that needs to point to precise locations in text sources and explai
   - [Option B: FetchContent (vendored)](#option-b-fetchcontent-vendored)
 - [CMake Integration](#cmake-integration)
 - [Example Usage](#example-usage)
+- [Describing Reports with Annotations](#describing-reports-with-annotations)
 - [License](#license)
 
 ## Features
@@ -30,6 +31,7 @@ and any tool that needs to point to precise locations in text sources and explai
 - Output similar to modern compilers (multi-line, guides/arrows)
 - Works with multiple sources/files in a single report
 - Works without any source as well, where a report with only a message is a single line
+- Reports can be described by the annotations of a struct, which are checked by the compiler
 - Configurable glyphs, colors, severity names and line width
 
 ## Demo
@@ -95,37 +97,82 @@ target_link_libraries(YourTarget PRIVATE pretty_diagnostics::pretty_diagnostics)
 ## Example Usage
 
 ```cpp
-#include <sstream>
+#include <iostream>
 #include <memory>
 
+#include "pretty_diagnostics/renderer.hpp"
 #include "pretty_diagnostics/report.hpp"
 #include "pretty_diagnostics/source.hpp"
 
 using namespace pretty_diagnostics;
 
 int main() {
-    auto file = std::make_shared<FileSource>("resources/main.c");
+    const auto file = std::make_shared<FileSource>("resources/main.c");
 
     const auto report = Report::Builder()
                        .severity(Severity::Error)
                        .message("Displaying a brief summary of what happened")
                        .code("E1337")
-                       .label("And this is the function that actually makes the magic happen", { file_source, 37, 43 })
-                       .label("This is the string that is getting printed to the console", { file_source, 44, 60 })
-                       .label("Relevant include to enable the usage of printf", { file_source, 10, 17 })
-                       .label("This is a new line", { file_source, 1, 0, 1, 1 })
+                       .label("And this is the function that actually makes the magic happen", { file, 37, 43 })
+                       .label("This is the string that is getting printed to the console", { file, 44, 60 })
+                       .label("Relevant include to enable the usage of printf", { file, 10, 17 })
+                       .label("This is a new line", { file, 1, 0, 1, 1 })
                        .note("This example showcases every little detail of the library, also with the capability of line wrapping.")
-                       .note("Visit https://github.com/Excse/pretty_diagnostics for more help.")
+                       .help("Visit https://github.com/Excse/pretty_diagnostics for more help.")
                        .build();
 
     auto renderer = TextRenderer(report);
-    auto stream = std::ostringstream();
-    report.render(renderer, stream);
-    
-    // print or log the result
-    std::cout << stream.str();
+    report.render(renderer, std::cout);
 }
 ```
+
+## Describing Reports with Annotations
+
+Instead of building every report by hand, a struct can describe it. Its members are the values of the report, and its
+annotations contain the texts:
+
+```cpp
+#include <iostream>
+#include <memory>
+#include <string>
+
+#include "pretty_diagnostics/annotations.hpp"
+#include "pretty_diagnostics/renderer.hpp"
+#include "pretty_diagnostics/source.hpp"
+
+using namespace pretty_diagnostics;
+
+struct [[=error("E1002", "Unexpected character '{got}'")]] UnexpectedChar {
+    char got;
+    std::string expected;
+
+    [[=label("Expected {expected}")]]
+    Span span;
+};
+
+int main() {
+    const auto source = std::make_shared<StringSource>("number = 0b102", "example");
+
+    const auto report = create_report(UnexpectedChar{ '2', "a binary digit (0 or 1)", { source, 13, 14 } });
+
+    auto renderer = TextRenderer(report);
+    report.render(renderer, std::cout);
+}
+```
+
+| Annotation                          | Belongs to                   | Meaning                                                   |
+|-------------------------------------|------------------------------|-----------------------------------------------------------|
+| `bug`, `error`, `warning` or `info` | the struct                   | Severity and message, optionally with a code in front     |
+| `label`                             | a `Span` or `Spanned` member | Label at this span                                        |
+| `note` and `help`                   | the struct                   | Note and help below the source, each of them at most once |
+
+- `{name}` inserts the value of a member, which can have any type with a `std::formatter`. Use `{{` and `}}` to print a brace.
+- `{name:spec}` formats the value like `std::format` does with `{:spec}`, for example `{byte:#04x}` or `{ratio:.2f}`. Nested
+  fields like `{name:{width}}` aren't supported.
+- `Spanned<Type>` is a value together with its `Span`, like a name and where it's used. `{name}` inserts the value.
+- A label, a note or a help is left out if its text uses a `std::optional` that is empty. The same applies to the label
+  of such a member. The message can't use one, as it always has to exist.
+- A mistake doesn't compile. For example, a wrong name results in `'{nam}' is used, but there is no member with this name`.
 
 ## License
 

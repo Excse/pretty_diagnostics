@@ -6,21 +6,12 @@
 
 #include "pretty_diagnostics/renderer.hpp"
 
+#include "../../helpers.hpp"
 #include "../../snapshot/snapshot.hpp"
 
 using namespace pretty_diagnostics;
 
 static const auto SNAPSHOTS_DIRECTORY = std::filesystem::path(TEST_PATH) / "pretty_diagnostics" / "renderer" / "snapshots";
-
-static std::string render(const Report& report, const Config& config = {}, const bool colored = false) {
-    auto stream = std::ostringstream();
-    color::set_color_enabled(stream, colored);
-
-    auto renderer = TextRenderer(report, config);
-    report.render(renderer, stream);
-
-    return stream.str();
-}
 
 TEST(Renderer, CorrectTextWrap) {
     const auto result = TextRenderer::wrap_text("Hello World!\nHow are you, today?", 10);
@@ -201,10 +192,6 @@ TEST(Renderer, TooSmallMaxWidth) {
     const auto report = Report::Builder().severity(Severity::Info).message("The quick brown fox jumps").build();
 
     EXPECT_EQ(render(report, { .max_width = 1 }), "info: The quick \n      brown fox \n      jumps\n");
-}
-
-static std::shared_ptr<Source> source_of(const std::string& contents) {
-    return std::make_shared<StringSource>(contents, "test");
 }
 
 // Renders only the source lines with their labels, so without the header and the closing lines.
