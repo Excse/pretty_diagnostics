@@ -119,9 +119,10 @@ public:
      * @param file_groups File groups in the order in which they are shown, with one for each source
      * @param notes Notes with additional context
      * @param helps Help texts with suggestions
+     * @param is_wrapped Whether long lines can be wrapped
      */
     Report(std::string message, std::optional<std::string> code, Severity severity, FileGroups file_groups,
-           std::vector<std::string> notes, std::vector<std::string> helps);
+           std::vector<std::string> notes, std::vector<std::string> helps, bool is_wrapped);
 
     /**
      * @brief Returns the file groups, in the order in which their first labels were added
@@ -172,12 +173,20 @@ public:
      */
     [[nodiscard]] const std::optional<std::string>& code() const { return _code; }
 
+    /**
+     * @brief Returns whether long lines can be wrapped, which is only used by the `TextRenderer`
+     *
+     * @return False if every text has to stay on its line, no matter how long it is
+     */
+    [[nodiscard]] bool is_wrapped() const { return _is_wrapped; }
+
 private:
     std::vector<std::string> _notes, _helps;
     std::optional<std::string> _code;
     FileGroups _file_groups;
     std::string _message;
     Severity _severity;
+    bool _is_wrapped;
 };
 
 /**
@@ -245,6 +254,15 @@ public:
     Builder& help(std::string help);
 
     /**
+     * @brief Keeps every text of the report on its line, no matter how long it is
+     *
+     * This is meant for texts that are copied, like a command, as the `TextRenderer` would otherwise break them apart
+     *
+     * @return Reference to this builder
+     */
+    Builder& no_wrap();
+
+    /**
      * @brief Builds a complete `Report`
      *
      * @return The constructed report
@@ -257,6 +275,7 @@ private:
     std::vector<std::string> _notes, _helps;
     std::optional<Severity> _severity;
     FileGroups _file_groups;
+    bool _is_wrapped = true;
 };
 } // namespace pretty_diagnostics
 

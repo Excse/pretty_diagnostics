@@ -25,7 +25,8 @@ void DiagnosticSink::report(const Report& report) {
     if (severity.value() == report.severity()) {
         _write(report);
     } else {
-        _write(Report(report.message(), report.code(), severity.value(), report.file_groups(), report.notes(), report.helps()));
+        _write(Report(report.message(), report.code(), severity.value(), report.file_groups(), report.notes(), report.helps(),
+                      report.is_wrapped()));
     }
 }
 

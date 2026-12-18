@@ -118,6 +118,18 @@ TEST(DiagnosticSink, FilterChangesOnlyTheSeverity) {
     EXPECT_TRUE(sink.has_errors());
 }
 
+TEST(DiagnosticSink, FilterKeepsTheWrapping) {
+    const auto command = "ld " + std::string(100, 'A');
+
+    auto stream = std::ostringstream();
+    auto renderer = TextRenderer();
+    auto sink = DiagnosticSink(renderer, stream);
+    sink.set_filter([](const Report&) { return Severity::Warning; });
+    sink.report(Report::Builder().severity(Severity::Info).message(command).no_wrap().build());
+
+    EXPECT_EQ(stream.str(), "warning: " + command + "\n");
+}
+
 TEST(DiagnosticSink, FilterCanBeRemoved) {
     auto stream = std::ostringstream();
     auto renderer = TextRenderer();

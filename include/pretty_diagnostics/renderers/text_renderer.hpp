@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <iostream>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -144,9 +145,11 @@ private:
      * @param file_group File group to render
      * @param layout Layout of the labels in this file group
      * @param line_number_width Width of the column with the line numbers
+     * @param max_width Maximum width of a line, or std::nullopt to never wrap
      * @param stream Output stream to write to
      */
-    void _render_file_group(const FileGroup& file_group, const LabelLayout& layout, size_t line_number_width, std::ostream& stream) const;
+    void _render_file_group(const FileGroup& file_group, const LabelLayout& layout, size_t line_number_width,
+                            std::optional<size_t> max_width, std::ostream& stream) const;
 
     /**
      * @brief Creates the layout, which defines at which lines and columns the labels are drawn
@@ -170,9 +173,11 @@ private:
      * @param layout Layout of the labels
      * @param line 0-based line number
      * @param line_number_width Width of the column with the line numbers
+     * @param max_width Maximum width of a line, or std::nullopt to never wrap
      * @param stream Output stream to write to
      */
-    void _render_labels(const LabelLayout& layout, size_t line, size_t line_number_width, std::ostream& stream) const;
+    void _render_labels(const LabelLayout& layout, size_t line, size_t line_number_width,
+                        std::optional<size_t> max_width, std::ostream& stream) const;
 
     /**
      * @brief Returns the name of the severity
@@ -195,11 +200,12 @@ private:
     /**
      * @brief Computes how much width is left for a text, which is always enough for a few characters
      *
+     * @param max_width Maximum width of a line, or std::nullopt to never wrap
      * @param used_width Width that is already used in front of the text
      *
      * @return Maximum width of the text
      */
-    [[nodiscard]] size_t _available_width(size_t used_width) const;
+    [[nodiscard]] static size_t _available_width(std::optional<size_t> max_width, size_t used_width);
 
 private:
     Config _config;
