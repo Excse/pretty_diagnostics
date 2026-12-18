@@ -14,6 +14,7 @@
 
 #include <cstddef>
 #include <iostream>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -1293,9 +1294,10 @@ public:
      * @param file_groups File groups in the order in which they are shown, with one for each source
      * @param notes Notes with additional context
      * @param helps Help texts with suggestions
+     * @param is_wrapped Whether long lines can be wrapped
      */
     Report(std::string message, std::optional<std::string> code, Severity severity, FileGroups file_groups,
-           std::vector<std::string> notes, std::vector<std::string> helps);
+           std::vector<std::string> notes, std::vector<std::string> helps, bool is_wrapped);
 
     /**
      * @brief Returns the file groups, in the order in which their first labels were added
@@ -1346,12 +1348,20 @@ public:
      */
     [[nodiscard]] const std::optional<std::string>& code() const { return _code; }
 
+    /**
+     * @brief Returns whether long lines can be wrapped, which is only used by the `TextRenderer`
+     *
+     * @return False if every text has to stay on its line, no matter how long it is
+     */
+    [[nodiscard]] bool is_wrapped() const { return _is_wrapped; }
+
 private:
     std::vector<std::string> _notes, _helps;
     std::optional<std::string> _code;
     FileGroups _file_groups;
     std::string _message;
     Severity _severity;
+    bool _is_wrapped;
 };
 
 /**
@@ -1419,6 +1429,15 @@ public:
     Builder& help(std::string help);
 
     /**
+     * @brief Keeps every text of the report on its line, no matter how long it is
+     *
+     * This is meant for texts that are copied, like a command, as the `TextRenderer` would otherwise break them apart
+     *
+     * @return Reference to this builder
+     */
+    Builder& no_wrap();
+
+    /**
      * @brief Builds a complete `Report`
      *
      * @return The constructed report
@@ -1431,6 +1450,7 @@ private:
     std::vector<std::string> _notes, _helps;
     std::optional<Severity> _severity;
     FileGroups _file_groups;
+    bool _is_wrapped = true;
 };
 } // namespace pretty_diagnostics
 
@@ -1646,9 +1666,11 @@ private:
      * @param file_group File group to render
      * @param layout Layout of the labels in this file group
      * @param line_number_width Width of the column with the line numbers
+     * @param max_width Maximum width of a line, or std::nullopt to never wrap
      * @param stream Output stream to write to
      */
-    void _render_file_group(const FileGroup& file_group, const LabelLayout& layout, size_t line_number_width, std::ostream& stream) const;
+    void _render_file_group(const FileGroup& file_group, const LabelLayout& layout, size_t line_number_width,
+                            std::optional<size_t> max_width, std::ostream& stream) const;
 
     /**
      * @brief Creates the layout, which defines at which lines and columns the labels are drawn
@@ -1672,9 +1694,11 @@ private:
      * @param layout Layout of the labels
      * @param line 0-based line number
      * @param line_number_width Width of the column with the line numbers
+     * @param max_width Maximum width of a line, or std::nullopt to never wrap
      * @param stream Output stream to write to
      */
-    void _render_labels(const LabelLayout& layout, size_t line, size_t line_number_width, std::ostream& stream) const;
+    void _render_labels(const LabelLayout& layout, size_t line, size_t line_number_width,
+                        std::optional<size_t> max_width, std::ostream& stream) const;
 
     /**
      * @brief Returns the name of the severity
@@ -1697,11 +1721,12 @@ private:
     /**
      * @brief Computes how much width is left for a text, which is always enough for a few characters
      *
+     * @param max_width Maximum width of a line, or std::nullopt to never wrap
      * @param used_width Width that is already used in front of the text
      *
      * @return Maximum width of the text
      */
-    [[nodiscard]] size_t _available_width(size_t used_width) const;
+    [[nodiscard]] static size_t _available_width(std::optional<size_t> max_width, size_t used_width);
 
 private:
     Config _config;
@@ -1780,6 +1805,11 @@ struct NoteText {
 struct HelpText {
     const char* text;
 };
+
+/**
+ * @brief Keeps every text of a report on its line, which is created by `no_wrap`
+ */
+struct NoWrap { };
 
 /**
  * @brief Describes a bug in the program that creates the report
@@ -1904,6 +1934,17 @@ consteval NoteText note(const std::string_view text) {
  */
 consteval HelpText help(const std::string_view text) {
     return { std::define_static_string(text) };
+}
+
+/**
+ * @brief Keeps every text of the report on its line, no matter how long it is
+ *
+ * This is meant for texts that are copied, like a command, as the `TextRenderer` would otherwise break them apart.
+ *
+ * @return Annotation for a struct
+ */
+consteval NoWrap no_wrap() {
+    return { };
 }
 
 /**
@@ -2186,6 +2227,9 @@ consteval void check_annotations(const std::meta::info type) {
         parse_text(std::meta::extract<HelpText>(help).text, type);
     }
 
+    // Only checks that there is at most one
+    annotation_of<NoWrap>(type);
+
     if (annotation_of<LabelText>(type)) {
         throw std::meta::exception("A label belongs to a member, as it needs a Span", type);
     }
@@ -2195,7 +2239,7 @@ consteval void check_annotations(const std::meta::info type) {
             return !annotations_of_with_type(member, annotation).empty();
         };
 
-        if (has_annotation(^^ReportHeader) || has_annotation(^^NoteText) || has_annotation(^^HelpText)) {
+        if (has_annotation(^^ReportHeader) || has_annotation(^^NoteText) || has_annotation(^^HelpText) || has_annotation(^^NoWrap)) {
             throw std::meta::exception("Only a label belongs to a member, the other annotations belong to the struct", member);
         }
 
@@ -2320,6 +2364,10 @@ template <AnnotatedReport Type>
         if (auto code = fill_text<header.code>(values)) {
             builder.code(std::move(*code));
         }
+    }
+
+    if constexpr (annotation_of<NoWrap>(^^Type).has_value()) {
+        builder.no_wrap();
     }
 
     for (auto& note : annotation_texts<NoteText>(values)) {
@@ -3334,9 +3382,11 @@ FileGroup::FileGroup(const std::shared_ptr<Source>& source, MappedLineGroups lin
 }
 
 Report::Report(std::string message, std::optional<std::string> code, const Severity severity,
-               FileGroups file_groups, std::vector<std::string> notes, std::vector<std::string> helps) :
+               FileGroups file_groups, std::vector<std::string> notes, std::vector<std::string> helps,
+               const bool is_wrapped) :
     _notes(std::move(notes)), _helps(std::move(helps)), _code(std::move(code)),
-    _file_groups(std::move(file_groups)), _message(std::move(message)), _severity(severity) {
+    _file_groups(std::move(file_groups)), _message(std::move(message)), _severity(severity),
+    _is_wrapped(is_wrapped) {
 }
 
 Report::Builder& Report::Builder::severity(Severity severity) {
@@ -3379,6 +3429,11 @@ Report::Builder& Report::Builder::help(std::string help) {
     return *this;
 }
 
+Report::Builder& Report::Builder::no_wrap() {
+    _is_wrapped = false;
+    return *this;
+}
+
 Report Report::Builder::build() const {
     if (!_message.has_value()) {
         throw std::runtime_error("Report::Builder::build(): message is not set");
@@ -3391,6 +3446,7 @@ Report Report::Builder::build() const {
         _file_groups,
         _notes,
         _helps,
+        _is_wrapped,
     };
 }
 
@@ -3631,6 +3687,7 @@ TextRenderer::TextRenderer(Config config) : _config(std::move(config)) {
 
 void TextRenderer::render(const Report& report, std::ostream& stream) {
     const auto& file_groups = report.file_groups();
+    const auto max_width = report.is_wrapped() ? _config.max_width : std::nullopt;
 
     const auto line_number_width = widest_line_number(file_groups, LINE_PADDING) + 2;
     const auto whitespaces = std::string(line_number_width, ' ');
@@ -3643,7 +3700,7 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
     // The width can't be taken from the position of the stream, as it also includes color codes and previous output.
     const auto message_wrapped_padding = visual_width(_name_of(report.severity()) + code + ": ");
     const auto message_wrapped_prefix = std::string(message_wrapped_padding, ' ');
-    render_wrapped_text(report.message(), message_wrapped_prefix, _available_width(message_wrapped_padding), stream);
+    render_wrapped_text(report.message(), message_wrapped_prefix, _available_width(max_width, message_wrapped_padding), stream);
 
     // Without any further details there is nothing that has to be closed.
     if (file_groups.empty() && report.notes().empty() && report.helps().empty()) {
@@ -3670,7 +3727,7 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
             stream << whitespaces << _config.glyphs.filler << "\n";
         }
 
-        _render_file_group(file_group, layouts[index], line_number_width, stream);
+        _render_file_group(file_group, layouts[index], line_number_width, max_width, stream);
     }
 
     const auto render_section = [&](const std::string& title, const std::string& text) {
@@ -3678,7 +3735,7 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
         const auto wrapped_prefix = prefix + std::string(title.size(), ' ');
 
         stream << prefix << title;
-        render_wrapped_text(text, wrapped_prefix, _available_width(visual_width(wrapped_prefix)), stream);
+        render_wrapped_text(text, wrapped_prefix, _available_width(max_width, visual_width(wrapped_prefix)), stream);
     };
 
     for (const auto& note : report.notes()) {
@@ -3693,7 +3750,8 @@ void TextRenderer::render(const Report& report, std::ostream& stream) {
 }
 
 void TextRenderer::_render_file_group(const FileGroup& file_group, const LabelLayout& layout,
-                                      const size_t line_number_width, std::ostream& stream) const {
+                                      const size_t line_number_width, const std::optional<size_t> max_width,
+                                      std::ostream& stream) const {
     const auto whitespaces = std::string(line_number_width, ' ');
     const auto labeled_lines = layout.labeled_lines();
 
@@ -3737,7 +3795,7 @@ void TextRenderer::_render_file_group(const FileGroup& file_group, const LabelLa
             stream << '\n';
 
             if (labeled_lines.contains(line)) {
-                 _render_labels(layout, line, line_number_width, stream);
+                 _render_labels(layout, line, line_number_width, max_width, stream);
             }
         }
 
@@ -3829,7 +3887,8 @@ void TextRenderer::_color_labels(std::vector<LabelLayout>& layouts) const {
  * Such a line leaves a cell upwards if it comes from the row above, and downwards if it is still needed by a label
  * below. Together with the horizontal line of the label, this results in all the corners and crossings.
  */
-void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, const size_t line_number_width, std::ostream& stream) const {
+void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, const size_t line_number_width,
+                                  const std::optional<size_t> max_width, std::ostream& stream) const {
     std::vector<PlacedLabel> labels;
 
     GlyphRow passing_lanes;
@@ -3889,7 +3948,7 @@ void TextRenderer::_render_labels(const LabelLayout& layout, const size_t line, 
             const auto used_width = (line_number_width + 2) + row.width() + ARROW_WIDTH;
 
             stream << row_prefix << row.to_string(_config.glyphs) << style(arrow, placed.style) << " ";
-            render_wrapped_text(placed.label.text(), wrapped_prefix, _available_width(used_width), stream, placed.style);
+            render_wrapped_text(placed.label.text(), wrapped_prefix, _available_width(max_width, used_width), stream, placed.style);
         } else if (starts_here(placed)) {
             row.add_horizontal_line(placed.lane_column, placed.first_column, placed.style);
 
@@ -3920,11 +3979,10 @@ const Style& TextRenderer::_style_of(const Severity& severity) const {
     }
 }
 
-size_t TextRenderer::_available_width(const size_t used_width) const {
-    if (!_config.max_width.has_value()) return std::numeric_limits<size_t>::max();
+size_t TextRenderer::_available_width(const std::optional<size_t> max_width, const size_t used_width) {
+    if (!max_width.has_value()) return std::numeric_limits<size_t>::max();
 
-    const auto max_width = _config.max_width.value();
-    return (max_width > used_width + MIN_TEXT_WRAP) ? max_width - used_width : MIN_TEXT_WRAP;
+    return (*max_width > used_width + MIN_TEXT_WRAP) ? *max_width - used_width : MIN_TEXT_WRAP;
 }
 
 size_t TextRenderer::widest_line_number(const Report::FileGroups& groups, const size_t padding) {
@@ -4295,7 +4353,8 @@ void DiagnosticSink::report(const Report& report) {
     if (severity.value() == report.severity()) {
         _write(report);
     } else {
-        _write(Report(report.message(), report.code(), severity.value(), report.file_groups(), report.notes(), report.helps()));
+        _write(Report(report.message(), report.code(), severity.value(), report.file_groups(), report.notes(), report.helps(),
+                      report.is_wrapped()));
     }
 }
 
