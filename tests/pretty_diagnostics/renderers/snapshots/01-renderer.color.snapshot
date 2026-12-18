@@ -1,0 +1,18 @@
+[31merror[0m[E1337]: Displaying a brief summary of what happened
+   ╭╴pretty_diagnostics/renderers/snapshots/01-renderer.c╶─
+   ·
+ 1 │ #include <[32mstdio.h[0m>
+   ·           [32m╰─────┴[0m[32m─▶[0m [32mRelevant include to enable the usage of printf[0m
+ 2 │ 
+   · [35m╰[0m[35m─▶[0m [35mThis is a new line[0m
+ 3 │ int main() {
+ 4 │     [34mprintf[0m([33m"Hello World!\n"[0m);
+   ·     [34m│[0m    [34m│[0m [33m╰──────────────┴[0m[33m─▶[0m [33mThis is the string that is getting printed to[0m
+   ·     [34m│[0m    [34m│[0m                    [33mthe console[0m
+   ·     [34m╰────┴[0m[34m─▶[0m [34mAnd this is the function that actually makes the magic happen[0m
+ 5 │     return 0;
+   · 
+   │ Note: This example showcases every little detail of the library, also with
+   │       the capability of line wrapping.
+   │ Help: Visit https://github.com/Excse/pretty_diagnostics for more help.
+   ╯

@@ -130,6 +130,15 @@ public:
     [[nodiscard]] bool intersects(const Span& other) const;
 
     /**
+     * @brief Returns whether the character at the given index is covered by this span
+     *
+     * @param index 0-based index into the source content
+     *
+     * @return True if the index is inside the span, which is never the case for an empty one
+     */
+    [[nodiscard]] bool contains(size_t index) const;
+
+    /**
      * @brief Extracts the substring of the source covered by this span
      *
      * @return The substring of the backing source covered by this span

@@ -46,6 +46,13 @@ ColorSet Colors::Default() {
         .warning = { Code::FgYellow },
         .info = { Code::FgBlue },
         .unknown = { Code::FgWhite },
+        .labels = {
+            { Code::FgGreen },
+            { Code::FgMagenta },
+            { Code::FgBlue },
+            { Code::FgYellow },
+            { Code::FgRed },
+        },
     };
 }
 

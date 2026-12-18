@@ -59,6 +59,16 @@ enum class Code {
 };
 
 /**
+ * @brief Codes that are applied together, for example `{ Code::Bold, Code::FgRed }`
+ */
+using Style = std::vector<Code>;
+
+/**
+ * @brief Style without any codes, with which a text is written as it is
+ */
+inline constexpr Style NO_STYLE = {};
+
+/**
  * @brief Outputs a single ANSI escape code to the given stream
  *
  * If color output is disabled for the stream, this operation produces no output
@@ -76,7 +86,7 @@ std::ostream& operator<<(std::ostream& os, Code code);
  * segment and automatically reset formatting after output
  */
 struct StyledText {
-    std::vector<Code> style;
+    Style style;
     std::string_view text;
 };
 
@@ -84,7 +94,8 @@ struct StyledText {
  * @brief Outputs styled text to the given stream
  *
  * All style codes are emitted in order, followed by the text and a final
- * reset code to restore default formatting
+ * reset code to restore default formatting. Without any style codes, only
+ * the text is written
  *
  * @param os Target output stream
  * @param text Styled text to be written
@@ -102,7 +113,7 @@ std::ostream& operator<<(std::ostream& os, const StyledText& text);
  * @param codes ANSI style and color codes to apply
  * @return A `StyledText` instance containing the provided styles and text
  */
-[[nodiscard]] StyledText style(std::string_view text, const std::vector<Code>& codes);
+[[nodiscard]] StyledText style(std::string_view text, const Style& codes);
 
 /**
  * @brief Returns a unique `std::ios_base::xalloc` index used to store

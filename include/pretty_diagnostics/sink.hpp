@@ -20,7 +20,6 @@ namespace pretty_diagnostics {
  */
 class DiagnosticSink {
 public:
-    /// Returns the severity with which a report is written and counted, or `std::nullopt` to ignore the report
     using Filter = std::function<std::optional<Severity>(const Report&)>;
 
 public:
@@ -84,9 +83,9 @@ private:
 
 private:
     std::map<Severity, size_t> _counts;
-    Filter _filter;
     IReportRenderer& _renderer;
     std::ostream& _stream;
+    Filter _filter;
 };
 } // namespace pretty_diagnostics
 

@@ -87,6 +87,67 @@ TEST(Renderer, WrappedMessageIgnoresColors) {
     EXPECT_EQ(render(report, {}, true), "\033[34minfo\033[0m: " + std::string(74, 'A') + "\n      B\n");
 }
 
+// Returns the code in front of every label text, where the text has to be at the end of a line.
+static std::vector<std::string> colors_of(const std::string& output, const std::vector<std::string>& texts) {
+    std::vector<std::string> colors;
+    for (const auto& text : texts) {
+        const auto end = output.find(text + "\033[0m\n");
+        const auto start = output.rfind("\033[", end);
+        colors.push_back(end == std::string::npos ? "" : output.substr(start + 2, end - start - 2));
+    }
+
+    return colors;
+}
+
+TEST(Renderer, LabelsHaveDifferentColors) {
+    const auto first = make_source("a b c", "first"), second = make_source("a b c", "second");
+    const auto report = Report::Builder()
+                       .severity(Severity::Error)
+                       .message("Message")
+                       .label("Two", { first, 2, 3 })
+                       .label("One", { first, 0, 1 })
+                       .label("Three", { first, 4, 5 })
+                       .label("Four", { second, 0, 1 })
+                       .build();
+
+    const std::vector<std::string> texts = { "One", "Two", "Three", "Four" };
+    EXPECT_EQ(colors_of(render(report, {}, true), texts), std::vector<std::string>({ "32m", "35m", "34m", "33m" }));
+
+    // With fewer colors than labels, they are used again.
+    Config config;
+    config.colors.labels = { { color::Code::FgRed }, { color::Code::FgBlue } };
+    EXPECT_EQ(colors_of(render(report, config, true), texts), std::vector<std::string>({ "31m", "34m", "31m", "34m" }));
+
+    config.colors.labels = {};
+    const auto output = render(report, config, true);
+    EXPECT_NE(output.find("╰─▶ One\n"), std::string::npos) << output;
+}
+
+TEST(Renderer, SourceHasTheColorsOfItsLabels) {
+    const auto source = make_source("a(你, b)\nc d");
+    const auto render_labels = [&](const std::vector<Span>& spans) {
+        auto builder = Report::Builder();
+        builder.message("Message");
+        for (const auto& span : spans) builder.label("Label", span);
+        return render(builder.build(), {}, true);
+    };
+
+    const auto single = render_labels({ { source, 0, 2, 0, 4 } });
+    EXPECT_NE(single.find("│ a(\033[32m你\033[0m, b)\n"), std::string::npos) << single;
+
+    // The shortest label is used if there are several, so the outer one continues after it.
+    const auto nested = render_labels({ { source, 0, 0, 0, 8 }, { source, 0, 2, 0, 4 } });
+    EXPECT_NE(nested.find("│ \033[32ma(\033[0m\033[35m你\033[0m\033[32m, b)\033[0m\n"), std::string::npos) << nested;
+
+    const auto multi_line = render_labels({ { source, 0, 6, 1, 1 } });
+    EXPECT_NE(multi_line.find("a(你, \033[32mb)\033[0m\n"), std::string::npos) << multi_line;
+    EXPECT_NE(multi_line.find(" \033[32mc\033[0m d\n"), std::string::npos) << multi_line;
+
+    // An empty label points to a place between two characters, so it doesn't mark any of them.
+    const auto empty = render_labels({ { source, 0, 2, 0, 2 } });
+    EXPECT_NE(empty.find("│ a(你, b)\n"), std::string::npos) << empty;
+}
+
 TEST(Renderer, BugSeverity) {
     const auto report = Report::Builder().severity(Severity::Bug).message("This should never happen").build();
 

@@ -1,0 +1,19 @@
+[33mwarning[0m: This function can be simplified
+   ╭╴pretty_diagnostics/renderers/snapshots/05-multi-line.c╶─
+   ·
+ 1 │     [32mint get_value(int a) {[0m
+   · [32m╭───╯[0m
+ 2 │ [32m│[0m   [32m    [0m[35mif ([0m[34ma > 0[0m[35m) {[0m
+   · [32m│[0m [35m╭─────╯[0m   [34m│[0m   [34m│[0m
+   · [32m│[0m [35m│[0m         [34m╰───┴[0m[34m─▶[0m [34mThis condition has no effect[0m
+ 3 │ [32m│[0m [35m│[0m [35m        return 1;[0m
+   · [32m│[0m [35m│[0m 
+ 5 │ [32m│[0m [35m│[0m [35m        return 1;[0m
+ 6 │ [32m│[0m [35m│[0m [35m    }[0m
+   · [32m│[0m [35m╰─────┴[0m[35m─▶[0m [35mBoth branches are the same[0m
+ 7 │ [32m│[0m   [32m}[0m
+   · [32m╰───┴[0m[32m─▶[0m [32mThe entire function only returns a constant[0m
+ 8 │     
+   · 
+   │ Help: Replace the body with "return 1;"
+   ╯

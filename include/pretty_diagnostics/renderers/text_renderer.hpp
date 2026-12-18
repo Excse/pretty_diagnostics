@@ -26,6 +26,7 @@ struct PlacedLabel {
     size_t first_line, last_line;
     size_t first_column, last_column;
     size_t lane_column;
+    color::Style style = {};
 
     /**
      * @brief Returns whether the label starts and ends on different lines
@@ -109,8 +110,10 @@ public:
      * @param wrapped_prefix The prefix for wrapped lines
      * @param max_width Maximum line width
      * @param stream  Output stream to write to
+     * @param style Style of the text, but not of the prefix
      */
-    static void render_wrapped_text(const std::string& text, const std::string& wrapped_prefix, size_t max_width, std::ostream& stream);
+    static void render_wrapped_text(const std::string& text, const std::string& wrapped_prefix, size_t max_width, std::ostream& stream,
+                                    const color::Style& style = color::NO_STYLE);
 
     /**
      * @brief Computes the width of the widest line number across groups, plus padding
@@ -139,10 +142,11 @@ private:
      * @brief Renders a single file group
      *
      * @param file_group File group to render
+     * @param layout Layout of the labels in this file group
      * @param line_number_width Width of the column with the line numbers
      * @param stream Output stream to write to
      */
-    void _render_file_group(const FileGroup& file_group, size_t line_number_width, std::ostream& stream) const;
+    void _render_file_group(const FileGroup& file_group, const LabelLayout& layout, size_t line_number_width, std::ostream& stream) const;
 
     /**
      * @brief Creates the layout, which defines at which lines and columns the labels are drawn
@@ -152,6 +156,13 @@ private:
      * @return Layout with all labels and the width of their lanes
      */
     [[nodiscard]] static LabelLayout _create_layout(const FileGroup& file_group);
+
+    /**
+     * @brief Colors the labels of all files in turn, so that they can be told apart
+     *
+     * @param layouts Layouts of all file groups
+     */
+    void _color_labels(std::vector<LabelLayout>& layouts) const;
 
     /**
      * @brief Renders all labels that start or end on the given line
@@ -173,13 +184,13 @@ private:
     [[nodiscard]] const std::string& _name_of(const Severity& severity) const;
 
     /**
-     * @brief Returns the colors of the severity
+     * @brief Returns the style of the severity
      *
      * @param severity Severity to look up
      *
-     * @return Configured colors of the severity
+     * @return Configured style of the severity
      */
-    [[nodiscard]] const std::vector<color::Code>& _colors_of(const Severity& severity) const;
+    [[nodiscard]] const color::Style& _style_of(const Severity& severity) const;
 
     /**
      * @brief Computes how much width is left for a text, which is always enough for a few characters

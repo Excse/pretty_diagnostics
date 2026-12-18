@@ -1,0 +1,11 @@
+[31merror[0m[E1337]: Even unicode characters are allowed 👍!
+   ╭╴pretty_diagnostics/renderers/snapshots/03-unicode.c╶─
+   ·
+ 4 │     printf("Hello World!\n");
+ 5 │     printf("Look at my rocket: [32m🚀[0m!\n");
+   ·                                [32m╰┴[0m[32m─▶[0m [32mLook at this awesome unicode rocket![0m
+ 6 │     return 0;
+   · 
+   │ Note: Takes some notes here 📝
+   │ Help: Or feel free to provide any help to open questions 🤔
+   ╯

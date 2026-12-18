@@ -18,6 +18,7 @@ static std::shared_ptr<Source> load_snapshot_source(const std::string& file_name
 // Compares the output of every renderer with its own snapshot.
 static void expect_snapshots(const std::string& name, const Report& report) {
     EXPECT_SNAPSHOT_EQ(name + " (text)", SNAPSHOTS_DIRECTORY / (name + ".text.snapshot"), render(report));
+    EXPECT_SNAPSHOT_EQ(name + " (color)", SNAPSHOTS_DIRECTORY / (name + ".color.snapshot"), render(report, {}, true));
     EXPECT_SNAPSHOT_EQ(name + " (JSON)", SNAPSHOTS_DIRECTORY / (name + ".json.snapshot"), render_json(report, 2));
 }
 

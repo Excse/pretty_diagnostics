@@ -1,0 +1,14 @@
+[31merror[0m: The function is never called
+   ╭╴pretty_diagnostics/renderers/snapshots/05-multi-line.c╶─
+   ·
+ 1 │ int [32mget_value[0m(int a) {
+   ·     [32m╰───────┴[0m[32m─▶[0m [32mThis function isn't used[0m
+ 2 │     if (a > 0) {
+   · 
+   ├╴pretty_diagnostics/renderers/snapshots/01-renderer.c╶─
+ 3 │ int main() {
+ 4 │     [35mprintf[0m("Hello World!\n");
+   ·     [35m╰────┴[0m[35m─▶[0m [35mIt could be called here[0m
+ 5 │     return 0;
+   · 
+   ╯

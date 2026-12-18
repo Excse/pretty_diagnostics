@@ -11,7 +11,7 @@ TEST(GlyphRow, EmptyCellsAreSpaces) {
 
 TEST(GlyphRow, GrowsToTheConnectedCell) {
     GlyphRow row;
-    row.add_directions(2, GlyphRow::Up | GlyphRow::Down);
+    row.add_directions(2, GlyphDirection::Up | GlyphDirection::Down);
 
     EXPECT_EQ(row.width(), 3);
     EXPECT_EQ(row.to_string(Glyphs::Unicode()), "  │");
@@ -19,9 +19,9 @@ TEST(GlyphRow, GrowsToTheConnectedCell) {
 
 TEST(GlyphRow, HorizontalLineIncludesBothEnds) {
     GlyphRow row;
-    row.add_directions(0, GlyphRow::Down);
+    row.add_directions(0, GlyphDirection::Down);
     row.add_horizontal_line(0, 3);
-    row.add_directions(3, GlyphRow::Up);
+    row.add_directions(3, GlyphDirection::Up);
 
     EXPECT_EQ(row.to_string(Glyphs::Unicode()), "╭──╯");
 }
@@ -33,16 +33,27 @@ TEST(GlyphRow, HorizontalLineWithinACellIsEmpty) {
     EXPECT_EQ(row.to_string(Glyphs::Unicode()), " ");
 }
 
+TEST(GlyphRow, UsesTheColorsOfTheLastLine) {
+    const color::Style red = { color::Code::FgRed }, green = { color::Code::FgGreen };
+
+    GlyphRow row;
+    row.add_directions(1, GlyphDirection::Up | GlyphDirection::Down, red);
+    row.add_directions(4, GlyphDirection::Up | GlyphDirection::Down, red);
+    row.add_horizontal_line(0, 2, green);
+
+    EXPECT_EQ(row.to_string(Glyphs::Unicode()), "\033[32m┼┼┼\033[0m \033[31m│\033[0m");
+}
+
 // The glyph only depends on the directions, but not on the order in which the lines are added.
 TEST(GlyphRow, CombinesLinesInAnyOrder) {
     GlyphRow first;
     first.add_horizontal_line(0, 2);
-    first.add_directions(1, GlyphRow::Up | GlyphRow::Down);
+    first.add_directions(1, GlyphDirection::Up | GlyphDirection::Down);
 
     GlyphRow second;
-    second.add_directions(1, GlyphRow::Down);
+    second.add_directions(1, GlyphDirection::Down);
     second.add_horizontal_line(0, 2);
-    second.add_directions(1, GlyphRow::Up);
+    second.add_directions(1, GlyphDirection::Up);
 
     EXPECT_EQ(first.to_string(Glyphs::Ascii()), second.to_string(Glyphs::Ascii()));
     EXPECT_EQ(first.to_string(Glyphs::Unicode()).substr(3, 3), "┼");
