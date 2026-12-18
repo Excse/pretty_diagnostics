@@ -198,6 +198,19 @@ TEST(Annotations, SupportsEverySeverityWithoutCode) {
     EXPECT_EQ(create_report(Braces{ }).severity(), Severity::Info);
 }
 
+struct [[=info("{stage}", "{path}")]] Progress {
+    std::optional<std::string_view> stage;
+    std::string_view path;
+};
+
+TEST(Annotations, CodeCanUseMembers) {
+    const auto report = create_report(Progress{ "parsing", "main.ark" });
+    EXPECT_EQ(report.code(), "parsing");
+    EXPECT_EQ(render(report), "info[parsing]: main.ark\n");
+
+    EXPECT_EQ(create_report(Progress{ std::nullopt, "main.ark" }).code(), std::nullopt);
+}
+
 TEST(Annotations, DoubledBracesAreLiteral) {
     EXPECT_EQ(create_report(Braces{ 5 }).message(), "{name} is 5, {} is empty");
 }
@@ -257,6 +270,7 @@ static consteval std::string_view mistake_in(const std::meta::info type) {
 }
 
 struct [[=error("Unknown {nam}")]] WrongName { int name; };
+struct [[=error("{cod}", "Message")]] WrongNameInCode { int code; };
 struct [[=error("Not closed {name")]] NotClosed { int name; };
 struct [[=error("Not opened name}")]] NotOpened { int name; };
 struct [[=error("The {span}")]] NotFormattable { Span span; };
@@ -281,7 +295,9 @@ static_assert(mistake_in(^^AlreadyDefined) == "");
 static_assert(mistake_in(^^UnreadableFile) == "");
 static_assert(mistake_in(^^WrongNumber) == "");
 static_assert(mistake_in(^^MissingName) == "");
+static_assert(mistake_in(^^Progress) == "");
 static_assert(mistake_in(^^WrongName) == "'{nam}' is used, but there is no member with this name");
+static_assert(mistake_in(^^WrongNameInCode) == "'{cod}' is used, but there is no member with this name");
 static_assert(mistake_in(^^NotClosed) == "A '{' is never closed, use '{{' to print a brace");
 static_assert(mistake_in(^^NotOpened) == "A '}' is never opened, use '}}' to print a brace");
 static_assert(mistake_in(^^NotFormattable) == "The member 'span' can't be used in a text, as its type has no std::formatter");
