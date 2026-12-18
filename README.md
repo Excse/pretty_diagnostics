@@ -19,6 +19,7 @@ and any tool that needs to point to precise locations in text sources and explai
 - [Installation](#installation)
   - [Option A: Install to your system](#option-a-install-to-your-system)
   - [Option B: FetchContent (vendored)](#option-b-fetchcontent-vendored)
+  - [Option C: Single header](#option-c-single-header)
 - [CMake Integration](#cmake-integration)
 - [Example Usage](#example-usage)
 - [Describing Reports with Annotations](#describing-reports-with-annotations)
@@ -87,6 +88,30 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(pretty_diagnostics)
 ```
+
+### Option C: Single header
+
+The entire library can be merged into one file with [Quom](https://github.com/Viatorus/quom), for example to use it without
+CMake. It needs Python 3.11 or newer:
+
+```sh
+pipx install quom
+quom include/pretty_diagnostics/single.hpp pretty_diagnostics.hpp \
+     --stitch "~> stitch <~"                                      \
+     --include_directory include                                  \
+     --source_directory src/pretty_diagnostics                    \
+     --source_directory src/pretty_diagnostics/renderers
+```
+
+Copy the generated `pretty_diagnostics.hpp` into your project, and add a source file that contains only the implementation:
+
+```cpp
+#define PRETTY_DIAGNOSTICS_IMPLEMENTATION
+#include "pretty_diagnostics.hpp"
+```
+
+All other files include the header without the definition. Every file that includes it has to be compiled with
+`-std=c++26 -freflection`.
 
 ## CMake Integration
 

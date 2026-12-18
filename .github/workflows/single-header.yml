@@ -1,0 +1,78 @@
+name: Single header
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CXX: g++-16
+  CXXFLAGS: -std=c++26 -freflection -Wall -Wextra
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GCC 16
+        run: |
+          sudo add-apt-repository --yes ppa:ubuntu-toolchain-r/test
+          sudo apt-get update
+          sudo apt-get install --yes gcc-16 g++-16
+          "$CXX" --version
+
+      - name: Install Quom
+        run: pipx install quom==4.1.0
+
+      - name: Generate
+        run: |
+          mkdir single_header
+          quom include/pretty_diagnostics/single.hpp single_header/pretty_diagnostics.hpp \
+            --stitch "~> stitch <~"                                                       \
+            --include_directory include                                                   \
+            --source_directory src/pretty_diagnostics                                     \
+            --source_directory src/pretty_diagnostics/renderers
+
+      - name: Test
+        working-directory: single_header
+        run: |
+          cat > implementation.cpp <<'EOF'
+          #define PRETTY_DIAGNOSTICS_IMPLEMENTATION
+          #include "pretty_diagnostics.hpp"
+          EOF
+
+          cat > main.cpp <<'EOF'
+          #include "pretty_diagnostics.hpp"
+
+          #include <iostream>
+
+          using namespace pretty_diagnostics;
+
+          int main() {
+              const auto source = make_source("return foo;", "example");
+              const auto report = Report::Builder()
+                                  .severity(Severity::Error)
+                                  .message("Unknown name")
+                                  .label("It's not defined", { source, 7, 10 })
+                                  .build();
+
+              print(report, {}, std::cout);
+              JsonRenderer(2).render(report, std::cout);
+          }
+          EOF
+
+          "$CXX" $CXXFLAGS implementation.cpp main.cpp -o example
+          ./example
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: single-header
+          path: single_header/pretty_diagnostics.hpp
