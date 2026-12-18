@@ -189,11 +189,12 @@ Use `create_report` instead of `print` to get the `Report` itself.
 | `note` and `help`                   | the struct                   | Note and help below the source, also several of them      |
 
 - `{name}` inserts the value of a member, which can have any type with a `std::formatter`. Use `{{` and `}}` to print a brace.
+  This also works in the code, for example `info("{stage}", "{path}")` for `info[parsing]: main.ark`.
 - `{name:spec}` formats the value like `std::format` does with `{:spec}`, for example `{byte:#04x}` or `{ratio:.2f}`. Nested
   fields like `{name:{width}}` aren't supported.
 - `Spanned<Type>` is a value together with its `Span`, like a name and where it's used. `{name}` inserts the value.
-- A label, a note or a help is left out if its text uses a `std::optional` that is empty. The same applies to the label
-  of such a member. The message can't use one, as it always has to exist.
+- A code, a label, a note or a help is left out if its text uses a `std::optional` that is empty. The same applies to the
+  label of such a member. The message can't use one, as it always has to exist.
 - A mistake doesn't compile. For example, a wrong name results in `'{nam}' is used, but there is no member with this name`.
 
 ## Reporting Several Problems
