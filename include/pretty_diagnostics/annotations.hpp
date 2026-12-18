@@ -4,7 +4,6 @@
 #include <array>
 #include <cstddef>
 #include <format>
-#include <limits>
 #include <meta>
 #include <optional>
 #include <string>
@@ -256,16 +255,11 @@ template <typename Type>
 constexpr bool CAN_BE_EMPTY = !std::is_same_v<ValueType<Type>, std::remove_cvref_t<Type>>;
 
 /**
- * @brief Member index of a `TextPart` that isn't followed by a member, which is always the last part of a text
- */
-constexpr size_t NO_MEMBER = std::numeric_limits<size_t>::max();
-
-/**
  * @brief Part of a text, which is a literal that is followed by the value of a member
  */
 struct TextPart {
     const char* literal;
-    size_t member_index;
+    std::meta::info member;
 };
 
 /**
@@ -321,15 +315,12 @@ consteval std::optional<Annotation> annotation_of(const std::meta::info item) {
  * @param name Name of the member, which is the part between the braces
  * @param type Reflection of the struct
  *
- * @return Index of the member in the result of `members_of`
+ * @return Reflection of the member
  *
  * @throws std::meta::exception If there is no member with this name, or if its type has no `std::formatter`
  */
-consteval size_t find_member(const std::string& name, const std::meta::info type) {
-    const auto members = members_of(type);
-
-    for (size_t index = 0; index < members.size(); ++index) {
-        const auto member = members[index];
+consteval std::meta::info find_member(const std::string& name, const std::meta::info type) {
+    for (const auto member : members_of(type)) {
         if (!has_identifier(member) || identifier_of(member) != name) { 
             continue;
         }
@@ -338,7 +329,7 @@ consteval size_t find_member(const std::string& name, const std::meta::info type
             throw std::meta::exception("The member '" + name + "' can't be used in a text, as its type has no std::formatter", member);
         }
 
-        return index;
+        return member;
     }
 
     throw std::meta::exception("'{" + name + "}' is used, but there is no member with this name", type);
@@ -355,7 +346,7 @@ consteval size_t find_member(const std::string& name, const std::meta::info type
  * @param text Text of the annotation
  * @param type Reflection of the struct whose members are used
  *
- * @return Parts of the text, where only the last one has `NO_MEMBER` as its index
+ * @return Parts of the text, where only the last one has no member
  *
  * @throws std::meta::exception If a brace has no counterpart, or if a member can't be used
  */
@@ -363,16 +354,17 @@ consteval std::vector<TextPart> parse_text(const std::string_view text, const st
     std::vector<TextPart> parts;
     std::string literal;
 
-    std::string rest(std::from_range, text);
+    const std::string copy(std::from_range, text);
 
-    while (!rest.empty()) {
-        const auto current = rest.front();
+    size_t index = 0;
+    while (index < copy.size()) {
+        const auto current = copy[index];
         const auto is_brace = current == '{' || current == '}';
-        const auto is_doubled = rest.size() > 1 && rest[1] == current;
+        const auto is_doubled = index + 1 < copy.size() && copy[index + 1] == current;
 
         if (!is_brace || is_doubled) {
             literal += current;
-            rest.erase(0, is_brace ? 2 : 1);
+            index += is_brace ? 2 : 1;
             continue;
         }
 
@@ -380,18 +372,18 @@ consteval std::vector<TextPart> parse_text(const std::string_view text, const st
             throw std::meta::exception("A '}' is never opened, use '}}' to print a brace", type);
         }
 
-        const auto end = rest.find('}');
+        const auto end = copy.find('}', index);
         if (end == std::string::npos) {
             throw std::meta::exception("A '{' is never closed, use '{{' to print a brace", type);
         }
 
-        parts.push_back({ std::define_static_string(literal), find_member(rest.substr(1, end - 1), type) });
+        parts.push_back({ std::define_static_string(literal), find_member(copy.substr(index + 1, end - index - 1), type) });
         literal.clear();
 
-        rest.erase(0, end + 1);
+        index = end + 1;
     }
 
-    parts.push_back({ std::define_static_string(literal), NO_MEMBER });
+    parts.push_back({ std::define_static_string(literal), std::meta::info() });
     return parts;
 }
 
@@ -405,15 +397,11 @@ consteval std::vector<TextPart> parse_text(const std::string_view text, const st
  * @throws std::meta::exception If an annotation is used more than once, if it's at the wrong place, or if its text is wrong
  */
 consteval void check_annotations(const std::meta::info type) {
-    const auto members = members_of(type);
-
     for (const auto& part : parse_text(annotation_of<ReportHeader>(type)->message, type)) {
-        if (part.member_index == NO_MEMBER || !has_trait(members[part.member_index], ^^CAN_BE_EMPTY)) {
-            continue;
+        if (part.member != std::meta::info() && has_trait(part.member, ^^CAN_BE_EMPTY)) {
+            const auto name = std::string(identifier_of(part.member));
+            throw std::meta::exception("The member '" + name + "' can be empty, so it can't be used in the message", type);
         }
-
-        const auto name = std::string(identifier_of(members[part.member_index]));
-        throw std::meta::exception("The member '" + name + "' can be empty, so it can't be used in the message", type);
     }
 
     if (const auto note = annotation_of<NoteText>(type)) { 
@@ -424,13 +412,13 @@ consteval void check_annotations(const std::meta::info type) {
         parse_text(help->text, type);
     }
 
-    if (const auto label = annotation_of<LabelText>(type)) {
+    if (annotation_of<LabelText>(type)) {
         throw std::meta::exception("A label belongs to a member, as it needs a Span", type);
     }
 
-    for (const auto member : members) {
-        if (annotation_of<NoteText>(member) || annotation_of<HelpText>(member)) {
-            throw std::meta::exception("A note or a help belongs to the struct, not to a member", member);
+    for (const auto member : members_of(type)) {
+        if (annotation_of<ReportHeader>(member) || annotation_of<NoteText>(member) || annotation_of<HelpText>(member)) {
+            throw std::meta::exception("Only a label belongs to a member, the other annotations belong to the struct", member);
         }
 
         const auto label = annotation_of<LabelText>(member);
@@ -475,12 +463,11 @@ std::optional<std::string> fill_text(const Type& values) {
     std::string result;
 
     template for (constexpr auto part : TEXT_PARTS<Text, ^^Type>) {
-        result += part.literal;
+        constexpr auto literal = part.literal;
+        result += literal;
 
-        if constexpr (part.member_index != NO_MEMBER) {
-            constexpr auto member = members_of(^^Type)[part.member_index];
-            
-            const auto* value = value_of(values.[:member:]);
+        if constexpr (part.member != std::meta::info()) {
+            const auto* value = value_of(values.[:part.member:]);
             if (!value) { 
                 return std::nullopt;
             }
@@ -490,6 +477,25 @@ std::optional<std::string> fill_text(const Type& values) {
     }
 
     return result;
+}
+
+/**
+ * @brief Returns the filled text of a note or a help
+ *
+ * @tparam Annotation Type of the annotation, which is `NoteText` or `HelpText`
+ * @tparam Type Type of the struct
+ * @param values Struct with the values of the members
+ *
+ * @return The filled text, or `std::nullopt` if there is no such annotation or if its text uses a member that is empty
+ */
+template <typename Annotation, typename Type>
+std::optional<std::string> annotation_text(const Type& values) {
+    constexpr auto annotation = annotation_of<Annotation>(^^Type);
+    if constexpr (annotation.has_value()) {
+        return fill_text<annotation->text>(values);
+    }
+
+    return std::nullopt;
 }
 
 /**
@@ -524,23 +530,16 @@ template <AnnotatedReport Type>
         .severity(header.severity)
         .message(*fill_text<header.message>(values));
 
-    const auto code = std::string(header.code);
-    if (!code.empty()) { 
-        builder.code(code);
+    if constexpr (*header.code != '\0') {
+        builder.code(header.code);
     }
 
-    constexpr auto note = annotation_of<NoteText>(^^Type);
-    if constexpr (note.has_value()) {
-        if (const auto text = fill_text<note->text>(values)) { 
-            builder.note(*text);
-        }
+    if (auto note = annotation_text<NoteText>(values)) {
+        builder.note(std::move(*note));
     }
 
-    constexpr auto help = annotation_of<HelpText>(^^Type);
-    if constexpr (help.has_value()) {
-        if (const auto text = fill_text<help->text>(values)) { 
-            builder.help(*text);
-        }
+    if (auto help = annotation_text<HelpText>(values)) {
+        builder.help(std::move(*help));
     }
 
     template for (constexpr auto member : std::define_static_array(members_of(^^Type))) {
@@ -548,10 +547,10 @@ template <AnnotatedReport Type>
 
         if constexpr (label.has_value()) {
             const auto* value = value_of(values.[:member:]);
-            const auto text = fill_text<label->text>(values);
+            auto text = fill_text<label->text>(values);
 
             if (value && text) { 
-                builder.label(*text, span_of(*value));
+                builder.label(std::move(*text), span_of(*value));
             }
         }
     }

@@ -1,15 +1,14 @@
 #include "gtest/gtest.h"
 
 #include <format>
-#include <memory>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "pretty_diagnostics/annotations.hpp"
-#include "pretty_diagnostics/renderer.hpp"
+
+#include "../helpers.hpp"
 
 using namespace pretty_diagnostics;
 
@@ -86,10 +85,6 @@ struct [[=info("Running {version}")]] CustomFormat {
     Version version;
 };
 
-static std::shared_ptr<Source> source_of(const std::string& contents) {
-    return std::make_shared<StringSource>(contents, "test");
-}
-
 static std::vector<std::string> labels_of(const Report& report) {
     std::vector<std::string> labels;
     for (const auto& [source, file_group] : report.file_groups()) {
@@ -104,11 +99,7 @@ static std::vector<std::string> labels_of(const Report& report) {
 TEST(Annotations, DescribesAReport) {
     const auto report = create_report(UnexpectedChar{ '2', "a binary digit", { source_of("0b2"), 2, 3 } });
 
-    auto renderer = TextRenderer(report);
-    auto stream = std::ostringstream();
-    report.render(renderer, stream);
-
-    EXPECT_EQ(stream.str(), R"(error[E1002]: Unexpected character '2'
+    EXPECT_EQ(render(report), R"(error[E1002]: Unexpected character '2'
    ╭╴test╶─
    ·
  1 │ 0b2
@@ -231,6 +222,7 @@ struct [[=error("Message"), =label("Label")]] LabelWithoutSpan { };
 struct [[=error("Message")]] TwoLabels { [[=label("First"), =label("Second")]] Span span; };
 struct [[=error("Message"), =note("First"), =note("Second")]] TwoNotes { };
 struct [[=error("Message"), =help("First"), =help("Second")]] TwoHelps { };
+struct [[=error("Message")]] HeaderOfMember { [[=warning("Warning")]] int name; };
 struct [[=error("Message")]] NoteOfMember { [[=note("Note")]] int name; };
 struct [[=error("Message")]] HelpOfMember { [[=help("Help")]] int name; };
 
@@ -252,8 +244,9 @@ static_assert(mistake_in(^^LabelWithoutSpan) == "A label belongs to a member, as
 static_assert(mistake_in(^^TwoLabels) == "There can only be one LabelText for 'span'");
 static_assert(mistake_in(^^TwoNotes) == "There can only be one NoteText for 'TwoNotes'");
 static_assert(mistake_in(^^TwoHelps) == "There can only be one HelpText for 'TwoHelps'");
-static_assert(mistake_in(^^NoteOfMember) == "A note or a help belongs to the struct, not to a member");
-static_assert(mistake_in(^^HelpOfMember) == "A note or a help belongs to the struct, not to a member");
+static_assert(mistake_in(^^HeaderOfMember) == "Only a label belongs to a member, the other annotations belong to the struct");
+static_assert(mistake_in(^^NoteOfMember) == "Only a label belongs to a member, the other annotations belong to the struct");
+static_assert(mistake_in(^^HelpOfMember) == "Only a label belongs to a member, the other annotations belong to the struct");
 
 // BSD 3-Clause License
 //
