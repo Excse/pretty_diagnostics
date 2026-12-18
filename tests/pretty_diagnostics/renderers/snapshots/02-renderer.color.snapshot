@@ -1,0 +1,72 @@
+[31merror[0m[E1337]: Displaying a brief summary of what happened
+   ╭╴pretty_diagnostics/renderers/snapshots/02-renderer.c╶─
+   ·
+ 1 │ #include <[32mstd[0m[35mi[0m[34mo.h[0m>
+   ·           [32m│[0m [32m│[0m[35m│[0m[34m╰─┴[0m[34m─▶[0m [34mLorem ipsum dolor sit amet, consectetur adipiscing [0m
+   ·           [32m│[0m [32m│[0m[35m│[0m      [34melit. Suspendisse semper hendrerit iaculis. Integer [0m
+   ·           [32m│[0m [32m│[0m[35m│[0m      [34msuscipit facilisis libero sed consectetur. Fusce turpis[0m
+   ·           [32m│[0m [32m│[0m[35m│[0m      [34mrisus, elementum nec fermentum quis, ultricies a [0m
+   ·           [32m│[0m [32m│[0m[35m│[0m      [34mlibero. Aliquam et nisi quis elit pulvinar vestibulum [0m
+   ·           [32m│[0m [32m│[0m[35m│[0m      [34msit amet id est. Integer.[0m
+   ·           [32m│[0m [32m│[0m[35m╰[0m[35m─▶[0m [35mLorem ipsum dolor sit amet, consectetur adipiscing elit. [0m
+   ·           [32m│[0m [32m│[0m    [35mSuspendisse semper hendrerit iaculis. Integer suscipit [0m
+   ·           [32m│[0m [32m│[0m    [35mfacilisis libero sed consectetur. Fusce turpis risus, [0m
+   ·           [32m│[0m [32m│[0m    [35melementum nec fermentum quis, ultricies a libero. Aliquam [0m
+   ·           [32m│[0m [32m│[0m    [35met nisi quis elit pulvinar vestibulum sit amet id est. [0m
+   ·           [32m│[0m [32m│[0m    [35mInteger.[0m
+   ·           [32m╰─┴[0m[32m─▶[0m [32mLorem ipsum dolor sit amet, consectetur adipiscing elit. [0m
+   ·                 [32mSuspendisse semper hendrerit iaculis. Integer suscipit [0m
+   ·                 [32mfacilisis libero sed consectetur. Fusce turpis risus, [0m
+   ·                 [32melementum nec fermentum quis, ultricies a libero. Aliquam [0m
+   ·                 [32met nisi quis elit pulvinar vestibulum sit amet id est. [0m
+   ·                 [32mInteger.[0m
+ 2 │ 
+ 3 │ int main() {
+ 4 │     [33mpri[0m[31mn[0m[32mtf[0m([35m"Hello [0m[34mW[0m[33morld!\n"[0m);
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m[34m│[0m[33m╰──────┴[0m[33m─▶[0m [33mLorem ipsum dolor sit amet, consectetur [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m[34m│[0m           [33madipiscing elit. Suspendisse semper hendrerit[0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m[34m│[0m           [33miaculis. Integer suscipit facilisis libero [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m[34m│[0m           [33msed consectetur. Fusce turpis risus, [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m[34m│[0m           [33melementum nec fermentum quis, ultricies a [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m[34m│[0m           [33mlibero. Aliquam et nisi quis elit pulvinar [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m[34m│[0m           [33mvestibulum sit amet id est. Integer.[0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m[34m╰[0m[34m─▶[0m [34mLorem ipsum dolor sit amet, consectetur adipiscing [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m    [34melit. Suspendisse semper hendrerit iaculis. Integer [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m    [34msuscipit facilisis libero sed consectetur. Fusce [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m    [34mturpis risus, elementum nec fermentum quis, ultricies[0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m    [34ma libero. Aliquam et nisi quis elit pulvinar [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m│[0m     [35m│[0m    [34mvestibulum sit amet id est. Integer.[0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m [35m╰─────┴[0m[35m─▶[0m [35mLorem ipsum dolor sit amet, consectetur adipiscing [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m           [35melit. Suspendisse semper hendrerit iaculis. Integer [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m           [35msuscipit facilisis libero sed consectetur. Fusce [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m           [35mturpis risus, elementum nec fermentum quis, ultricies [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m           [35ma libero. Aliquam et nisi quis elit pulvinar [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m││[0m           [35mvestibulum sit amet id est. Integer.[0m
+   ·     [33m│[0m [33m│[0m[31m│[0m[32m╰┴[0m[32m─▶[0m [32mLorem ipsum dolor sit amet, consectetur adipiscing elit. [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m     [32mSuspendisse semper hendrerit iaculis. Integer suscipit [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m     [32mfacilisis libero sed consectetur. Fusce turpis risus, [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m     [32melementum nec fermentum quis, ultricies a libero. Aliquam et [0m
+   ·     [33m│[0m [33m│[0m[31m│[0m     [32mnisi quis elit pulvinar vestibulum sit amet id est. Integer.[0m
+   ·     [33m│[0m [33m│[0m[31m╰[0m[31m─▶[0m [31mLorem ipsum dolor sit amet, consectetur adipiscing elit. [0m
+   ·     [33m│[0m [33m│[0m    [31mSuspendisse semper hendrerit iaculis. Integer suscipit facilisis[0m
+   ·     [33m│[0m [33m│[0m    [31mlibero sed consectetur. Fusce turpis risus, elementum nec [0m
+   ·     [33m│[0m [33m│[0m    [31mfermentum quis, ultricies a libero. Aliquam et nisi quis elit [0m
+   ·     [33m│[0m [33m│[0m    [31mpulvinar vestibulum sit amet id est. Integer.[0m
+   ·     [33m╰─┴[0m[33m─▶[0m [33mLorem ipsum dolor sit amet, consectetur adipiscing elit. [0m
+   ·           [33mSuspendisse semper hendrerit iaculis. Integer suscipit facilisis [0m
+   ·           [33mlibero sed consectetur. Fusce turpis risus, elementum nec [0m
+   ·           [33mfermentum quis, ultricies a libero. Aliquam et nisi quis elit [0m
+   ·           [33mpulvinar vestibulum sit amet id est. Integer.[0m
+ 5 │     return 0;
+   · 
+   │ Note: Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse
+   │       semper hendrerit iaculis. Integer suscipit facilisis libero sed 
+   │       consectetur. Fusce turpis risus, elementum nec fermentum quis, 
+   │       ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum 
+   │       sit amet id est. Integer.
+   │ Help: Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse
+   │       semper hendrerit iaculis. Integer suscipit facilisis libero sed 
+   │       consectetur. Fusce turpis risus, elementum nec fermentum quis, 
+   │       ultricies a libero. Aliquam et nisi quis elit pulvinar vestibulum 
+   │       sit amet id est. Integer.
+   ╯

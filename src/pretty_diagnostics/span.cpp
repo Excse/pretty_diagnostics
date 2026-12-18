@@ -35,6 +35,10 @@ bool Span::intersects(const Span& other) const {
     return _source == other._source && _start < other._end && other._start < _end;
 }
 
+bool Span::contains(const size_t index) const {
+    return _start.index() <= index && index < _end.index();
+}
+
 std::string Span::substr() const {
     return _source->substr(_start, _end);
 }

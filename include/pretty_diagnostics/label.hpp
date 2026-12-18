@@ -31,8 +31,14 @@ public:
      * @return True if @p lhs is ordered before @p rhs
      */
     friend bool operator<(const Label& lhs, const Label& rhs) {
-        if (lhs._span.start() != rhs._span.start()) return lhs._span.start() < rhs._span.start();
-        if (lhs._span.end() != rhs._span.end()) return lhs._span.end() < rhs._span.end();
+        if (lhs._span.start() != rhs._span.start()) {
+            return lhs._span.start() < rhs._span.start();
+        }
+
+        if (lhs._span.end() != rhs._span.end()) {
+            return lhs._span.end() < rhs._span.end();
+        }
+
         return lhs._text < rhs._text;
     }
 

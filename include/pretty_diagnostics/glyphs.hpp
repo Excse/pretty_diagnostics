@@ -3,30 +3,51 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "config.hpp"
 
 namespace pretty_diagnostics {
 /**
+ * @brief Direction in which a line leaves a cell, where several ones can be combined with `|`
+ */
+enum class GlyphDirection : uint8_t {
+    None  = 0 << 0,
+    Up    = 1 << 0,
+    Down  = 1 << 1,
+    Left  = 1 << 2,
+    Right = 1 << 3,
+};
+
+/**
+ * @brief Combines the directions of both sides
+ *
+ * @param lhs Left-hand side directions
+ * @param rhs Right-hand side directions
+ *
+ * @return All directions that are contained in at least one of them
+ */
+[[nodiscard]] constexpr GlyphDirection operator|(const GlyphDirection lhs, const GlyphDirection rhs) {
+    return static_cast<GlyphDirection>(std::to_underlying(lhs) | std::to_underlying(rhs));
+}
+
+/**
+ * @brief A single cell of a `GlyphRow`
+ */
+struct GlyphCell {
+    GlyphDirection directions = GlyphDirection::None;
+    color::Style style;
+};
+
+/**
  * @brief A single row of cells, in which lines are connected to each other
  *
  * Every cell only knows the directions in which lines leave it. Thus lines can be added independently of each other,
- * and the ones that share a cell are combined into a single glyph (e.g. a corner or a crossing) once the row is drawn
+ * and the ones that share a cell are combined into a single glyph (e.g. a corner or a crossing) once the row is drawn.
+ * Such a glyph has the color of the line that was added last
  */
 class GlyphRow {
-public:
-    /**
-     * @brief Direction in which a line leaves a cell, where several ones can be combined with `|`
-     */
-    enum Direction : uint8_t {
-        None  = 0 << 0,
-        Up    = 1 << 0,
-        Down  = 1 << 1,
-        Left  = 1 << 2,
-        Right = 1 << 3,
-    };
-
 public:
     /**
      * @brief Constructs a row of empty cells
@@ -39,17 +60,19 @@ public:
      * @brief Adds directions to a cell, where the row grows if it doesn't contain the cell yet
      *
      * @param column 0-based column of the cell
-     * @param directions Combination of `Direction`s that are added to the existing ones
+     * @param directions Directions that are added to the existing ones
+     * @param style Style of the cell
      */
-    void add_directions(size_t column, uint8_t directions);
+    void add_directions(size_t column, GlyphDirection directions, const color::Style& style = color::NO_STYLE);
 
     /**
      * @brief Adds a horizontal line between two cells, where nothing is added if both are the same
      *
      * @param first_column 0-based column at which the line starts
      * @param last_column 0-based column at which the line ends (inclusive)
+     * @param style Style of the line
      */
-    void add_horizontal_line(size_t first_column, size_t last_column);
+    void add_horizontal_line(size_t first_column, size_t last_column, const color::Style& style = color::NO_STYLE);
 
     /**
      * @brief Returns the number of cells
@@ -59,7 +82,7 @@ public:
     [[nodiscard]] size_t width() const { return _cells.size(); }
 
     /**
-     * @brief Converts all cells of the row into text
+     * @brief Converts all cells of the row into text, which includes the color codes of every cell that has a style
      *
      * @param glyphs Glyph set to take the glyphs from
      *
@@ -68,7 +91,7 @@ public:
     [[nodiscard]] std::string to_string(const GlyphSet& glyphs) const;
 
 private:
-    std::vector<uint8_t> _cells;
+    std::vector<GlyphCell> _cells;
 };
 } // namespace pretty_diagnostics
 

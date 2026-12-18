@@ -1,71 +1,86 @@
 #include "pretty_diagnostics/glyphs.hpp"
 
+#include <ranges>
+#include <sstream>
+
 using namespace pretty_diagnostics;
 
-static const std::string& glyph_of(const uint8_t directions, const GlyphSet& glyphs) {
-    static const std::string EMPTY = " ";
+static const std::string& glyph_of(const GlyphDirection directions, const GlyphSet& glyphs) {
+    using enum GlyphDirection;
 
-    switch (directions) {
-        case GlyphRow::Direction::Up | GlyphRow::Direction::Down: {
+    switch (std::to_underlying(directions)) {
+        case std::to_underlying(Up | Down): {
             return glyphs.line_vertical;
         }
-        case GlyphRow::Direction::Left | GlyphRow::Direction::Right: {
+        case std::to_underlying(Left | Right): {
             return glyphs.line_horizontal;
         }
-        case GlyphRow::Direction::Up | GlyphRow::Direction::Right: {
+        case std::to_underlying(Up | Right): {
             return glyphs.corner_bottom_left;
         }
-        case GlyphRow::Direction::Up | GlyphRow::Direction::Left | GlyphRow::Direction::Right: { 
+        case std::to_underlying(Up | Left | Right): {
             return glyphs.tee_up;
         }
-        case GlyphRow::Direction::Down | GlyphRow::Direction::Right: {
+        case std::to_underlying(Down | Right): {
             return glyphs.corner_top_left;
         }
-        case GlyphRow::Direction::Up | GlyphRow::Direction::Left: {
+        case std::to_underlying(Up | Left): {
             return glyphs.corner_bottom_right;
         }
-        case GlyphRow::Direction::Up | GlyphRow::Direction::Down | GlyphRow::Direction::Right: {
+        case std::to_underlying(Up | Down | Right): {
             return glyphs.tee_right;
         }
-        case GlyphRow::Direction::Up | GlyphRow::Direction::Down | GlyphRow::Direction::Left: {
+        case std::to_underlying(Up | Down | Left): {
             return glyphs.tee_left;
         }
-        case GlyphRow::Direction::None: {
-            return EMPTY;
-        }        
+        case std::to_underlying(None): {
+            return Glyphs::EMPTY;
+        }
         default: {
             return glyphs.cross;
         }
     }
 }
 
-GlyphRow::GlyphRow(const size_t width) 
+GlyphRow::GlyphRow(const size_t width)
     : _cells(width) {
 }
 
-void GlyphRow::add_directions(const size_t column, const uint8_t directions) {
+void GlyphRow::add_directions(const size_t column, const GlyphDirection directions, const color::Style& style) {
     if (column >= _cells.size()) {
         _cells.resize(column + 1);
     }
-    
-    _cells[column] |= directions;
+
+    _cells[column].directions = _cells[column].directions | directions;
+    _cells[column].style = style;
 }
 
-void GlyphRow::add_horizontal_line(const size_t first_column, const size_t last_column) {
+void GlyphRow::add_horizontal_line(const size_t first_column, const size_t last_column, const color::Style& style) {
     for (auto column = first_column; column < last_column; ++column) {
-        add_directions(column, Right);
-        add_directions(column + 1, Left);
+        add_directions(column, GlyphDirection::Right, style);
+        add_directions(column + 1, GlyphDirection::Left, style);
     }
 }
 
 std::string GlyphRow::to_string(const GlyphSet& glyphs) const {
-    std::string result;
-    
-    for (const auto directions : _cells) {
-        result += glyph_of(directions, glyphs);
+    std::ostringstream stream;
+    color::set_color_enabled(stream, true);
+
+    const auto has_same_style = [](const GlyphCell& lhs, const GlyphCell& rhs) {
+        return lhs.style == rhs.style;
+    };
+
+    for (const auto cells : _cells | std::views::chunk_by(has_same_style)) {
+        std::string text;
+
+        for (const auto& cell : cells) {
+            text += glyph_of(cell.directions, glyphs);
+        }
+
+        stream << color::style(text, cells.front().style);
     }
 
-    return result;
+    return stream.str();
 }
 
 // BSD 3-Clause License

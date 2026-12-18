@@ -35,6 +35,7 @@ and any tool that needs to point to precise locations in text sources and explai
 - Works without any source as well, where a report with only a message is a single line
 - Reports can be described by the annotations of a struct, which are checked by the compiler
 - Output as text or JSON, where other formats can be added with a custom renderer
+- Labels have different colors, so that they can be told apart
 - Configurable glyphs, colors, severity names and line width
 
 ## Demo
@@ -126,6 +127,8 @@ int main() {
 `print` writes to `std::cerr` and uses colors if it's a terminal, which can be turned off with
 `color::set_color_enabled(std::cerr, false)`. The configuration and the stream can be changed, for example with
 `print(report, { .max_width = 120 }, std::cout)`.
+
+The labels and the source code they mark use the colors of `Config::colors.labels` in turn, so that they can be told apart.
 
 ## Describing Reports with Annotations
 

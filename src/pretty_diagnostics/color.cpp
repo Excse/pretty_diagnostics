@@ -26,11 +26,17 @@ std::ostream& color::operator<<(std::ostream& os, const StyledText& text) {
     for (const auto code : text.style) {
         os << code;
     }
-    os << text.text << Code::Reset;
+
+    os << text.text;
+
+    if (!text.style.empty()) {
+        os << Code::Reset;
+    }
+
     return os;
 }
 
-StyledText color::style(const std::string_view text, const std::vector<Code>& codes) {
+StyledText color::style(const std::string_view text, const Style& codes) {
     return StyledText { codes, text };
 }
 

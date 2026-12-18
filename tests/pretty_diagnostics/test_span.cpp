@@ -85,6 +85,18 @@ TEST(Span, Intersects) {
     EXPECT_FALSE(intersects({ source, 0, 3 }, { make_source("foo bar"), 0, 3 }));
 }
 
+TEST(Span, Contains) {
+    const auto source = make_source("foo\nbar");
+
+    const auto span = Span(source, 1, 5);
+    EXPECT_FALSE(span.contains(0));
+    EXPECT_TRUE(span.contains(1));
+    EXPECT_TRUE(span.contains(4));
+    EXPECT_FALSE(span.contains(5));
+
+    EXPECT_FALSE(Span(source, 1, 1).contains(1));
+}
+
 // BSD 3-Clause License
 //
 // Copyright (c) 2025, Timo Behrend

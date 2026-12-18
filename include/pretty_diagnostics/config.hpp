@@ -34,6 +34,11 @@ struct GlyphSet {
 
 namespace Glyphs {
     /**
+     * @brief Glyph of a cell in which nothing is drawn, which is the same for every glyph set
+     */
+    inline constexpr std::string EMPTY = " ";
+
+    /**
      * @brief Returns a Unicode glyph set for rich terminal rendering
      *
      * Uses box-drawing and symbolic Unicode characters. Recommended
@@ -58,11 +63,12 @@ namespace Glyphs {
  * in the TextRenderer output.
  */
 struct ColorSet {
-    std::vector<color::Code> bug;
-    std::vector<color::Code> error;
-    std::vector<color::Code> warning;
-    std::vector<color::Code> info;
-    std::vector<color::Code> unknown;
+    color::Style bug;
+    color::Style error;
+    color::Style warning;
+    color::Style info;
+    color::Style unknown;
+    std::vector<color::Style> labels;
 };
 
 namespace Colors {
