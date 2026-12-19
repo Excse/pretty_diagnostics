@@ -4,7 +4,6 @@
 #include <array>
 #include <cstddef>
 #include <format>
-#include <meta>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -1774,6 +1773,10 @@ void print(const Report& report, Config config = {}, std::ostream& stream = std:
 // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+#ifdef __cpp_impl_reflection
+
+#include <meta>
+
 namespace pretty_diagnostics {
 
 /**
@@ -2407,6 +2410,25 @@ void print(const Type& values, Config config = {}, std::ostream& stream = std::c
     print(create_report(values), std::move(config), stream);
 }
 } // namespace pretty_diagnostics
+
+#else
+
+/*
+ * Without reflection, a report can't be created from annotations. The functions are still declared, so that tools which
+ * don't support reflection yet (e.g. clang-tidy) can read the code that uses them.
+ */
+namespace pretty_diagnostics {
+template <typename Type>
+concept AnnotatedReport = std::is_class_v<Type>;
+
+template <AnnotatedReport Type>
+[[nodiscard]] Report create_report(const Type& values);
+
+template <AnnotatedReport Type>
+void print(const Type& values, Config config = {}, std::ostream& stream = std::cerr);
+} // namespace pretty_diagnostics
+
+#endif
 
 // BSD 3-Clause License
 //
