@@ -74,6 +74,9 @@ jobs:
           "$CXX" $CXXFLAGS -I "$GITHUB_WORKSPACE/single_include" implementation.cpp main.cpp -o example
           ./example
 
+          # Tools without reflection (e.g. clang-tidy) must be able to read the header as well
+          "$CXX" -std=c++26 -Wall -Wextra -I "$GITHUB_WORKSPACE/single_include" -fsyntax-only main.cpp
+
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
